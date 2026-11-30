@@ -29,7 +29,8 @@ Context (T : thf) (C : th_T T -> bool) (p q : nat).
 
 Definition hash_input : choice_type := (th_PP T × th_T T) × th_M T.
 Definition map_loc := rom_map_loc hash_input (th_N T) 4100.
-Definition count_loc := rom_count_loc 4101.
+Definition count_id : nat := 4101.
+Definition count_loc := rom_count_loc count_id.
 Definition locations := [fmap tcr_pp_loc T; tcr_tgts_loc T; tcr_tws_loc T;
   tcr_rev_loc; map_loc; count_loc].
 
@@ -53,7 +54,7 @@ Proof. rewrite /read_hash /rom_read /locations /map_loc; ssprove_valid. Qed.
 Lemma get_pp_valid (I : Interface) : ValidCode locations I get_pp.
 Proof. rewrite /get_pp /locations; ssprove_valid. Qed.
 
-Lemma charge_valid (I : Interface) : ValidCode locations I (rom_charge 4101 q).
+Lemma charge_valid (I : Interface) : ValidCode locations I (rom_charge count_id q).
 Proof. rewrite /rom_charge /locations /count_loc; ssprove_valid. Qed.
 
 Definition I_SMTCR_rom := [interface
@@ -84,7 +85,7 @@ Definition check_body (b : bool) (j : nat) (m : th_M T) : raw_code 'bool :=
   match getm tgts j with
   | None => ret false
   | Some (t0, m0) =>
-      rom_charge 4101 q ;;
+      rom_charge count_id q ;;
       pp ← get_pp ;;
       y ← read_hash ((pp, t0), m) ;;
       y0 ← read_hash ((pp, t0), m0) ;;
@@ -111,11 +112,24 @@ ssprove_valid.
 - exact: read_hash_valid.
 Qed.
 
+(* The helper validity lemmas are deliberately not typeclass instances:
+   eager package inference searches through the opaque lazy-table code.
+   Refine the package first, then discharge validity explicitly below. *)
 Definition SMTCR_rom (b : bool) : game I_SMTCR_rom.
 Proof.
 notypeclasses refine [package locations;
   [ TQUERY ] : { th_T T × th_M T ~> th_N T } '(t, m) {
-    query_body t m
+    #assert (C t) ;;
+    revealed ← get tcr_rev_loc ;;
+    #assert ~~ revealed ;;
+    tws ← get (tcr_tws_loc T) ;;
+    #assert (size tws < p)%nat ;;
+    #assert (t \notin tws) ;;
+    tgts ← get (tcr_tgts_loc T) ;;
+    #put (tcr_tgts_loc T) := setm tgts (size tws) (t, m) ;;
+    #put (tcr_tws_loc T) := rcons tws t ;;
+    pp ← get_pp ;;
+    read_hash ((pp, t), m)
   };
   [ GETPP ] : { 'unit ~> th_PP T } (_) {
     pp ← get_pp ;;
@@ -123,7 +137,18 @@ notypeclasses refine [package locations;
     ret pp
   };
   [ CHECK ] : { 'nat × th_M T ~> 'bool } '(j, m) {
-    check_body b j m
+    revealed ← get tcr_rev_loc ;;
+    #assert revealed ;;
+    tgts ← get (tcr_tgts_loc T) ;;
+    match getm tgts j with
+    | None => ret false
+    | Some (t0, m0) =>
+        rom_charge count_id q ;;
+        pp ← get_pp ;;
+        y ← read_hash ((pp, t0), m) ;;
+        y0 ← read_hash ((pp, t0), m0) ;;
+        ret (if b then (m != m0) && (y == y0) else false)
+    end
   };
   [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
     #assert ~~ (C t) ;;
@@ -131,7 +156,7 @@ notypeclasses refine [package locations;
     read_hash ((pp, t), m)
   };
   [ HASH ] : { hash_input ~> th_N T } (x) {
-    rom_charge 4101 q ;;
+    rom_charge count_id q ;;
     read_hash x
   }
 ].

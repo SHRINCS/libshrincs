@@ -161,9 +161,13 @@ move=> ho; fmap_invert ho; rewrite /SMTCR_rom /resolve /= coerce_kleisliE.
   eapply completed_kernel_bind with (c0 := get_pp T) (c1 := get_pp T);
     first exact: warm_seed.
   move=> pp s'''.
-  apply: completed_kernel_bind; first exact: warm_read.
+  eapply completed_kernel_bind with
+    (c0 := read_hash T ((pp, t), m)) (c1 := read_hash T ((pp, t), m));
+    first exact: warm_read.
   move=> y s''''.
-  apply: completed_kernel_bind; first exact: warm_read.
+  eapply completed_kernel_bind with
+    (c0 := read_hash T ((pp, t), m0)) (c1 := read_hash T ((pp, t), m0));
+    first exact: warm_read.
   move=> y0 s'''''.
   by rewrite /= /lift_heap dlet_unit_ext dmarginE.
 - case: x => t m.
