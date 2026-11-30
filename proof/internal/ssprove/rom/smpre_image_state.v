@@ -299,5 +299,3 @@ by rewrite mem_filter eqxx ht.
 Qed.
 
 End ImageState.
-
-

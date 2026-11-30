@@ -139,4 +139,3 @@ by rewrite /image_record_credit !get_set_heap_neq // eq_sym.
 Qed.
 
 End Potential.
-
