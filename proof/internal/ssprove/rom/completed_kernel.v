@@ -106,3 +106,22 @@ eapply completed_kernel_link with (Inv := fun _ => True) (L := L)
 - exact: vc.
 - by [].
 Qed.
+
+Lemma completed_kernel_bind (K : heap_kernel) {A B : choiceType}
+    (c0 c1 : raw_code A) (k0 k1 : A -> raw_code B) h :
+  (\dlet_(s <- K h) completed_run c0 s) = lift_heap K (completed_run c1 h) ->
+  (forall x s, (\dlet_(s' <- K s) completed_run (k0 x) s') =
+    lift_heap K (completed_run (k1 x) s)) ->
+  (\dlet_(s <- K h) completed_run (bind c0 k0) s) =
+    lift_heap K (completed_run (bind c1 k1) h).
+Proof.
+move=> hc hk.
+rewrite completed_run_bind.
+under eq_dlet do rewrite completed_run_bind.
+rewrite -dlet_dlet_ext hc /lift_heap.
+do 2 rewrite dlet_dlet_ext.
+apply: eq_dlet => -[[x|] s].
+- rewrite dlet_dmargin_ext /=.
+  exact: hk.
+- by rewrite dlet_dmargin_ext /= dlet_unit_ext dmarginE.
+Qed.
