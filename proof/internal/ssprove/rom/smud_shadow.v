@@ -120,5 +120,48 @@ case: b; ssprove_valid.
 - exact: shadow_get_pp_valid.
 Qed.
 
+Definition hash_body (x : hash_input T) : raw_code (th_N T) :=
+  rom_charge 4001 q ;;
+  qs ← get queries_loc ;;
+  #put queries_loc := (if C x.1.2 then project_input x :: qs else qs) ;;
+  read_hash T x.
+
+Lemma hash_body_valid (I : Interface) x : ValidCode locations I (hash_body x).
+Proof.
+rewrite /hash_body.
+ssprove_valid.
+- exact: shadow_charge_valid.
+- exact: shadow_read_hash_valid.
+Qed.
+
+Definition shadow_game (b : bool) : game (I_SMUD_rom T).
+Proof.
+notypeclasses refine [package locations;
+  [ UQUERY ] : { th_T T ~> th_N T } (t) {
+    query_body b t
+  };
+  [ UGETPP ] : { 'unit ~> th_PP T } (_) {
+    pp ← get_pp T ;;
+    #put ud_rev_loc := true ;;
+    ret pp
+  };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+    #assert ~~ (C t) ;;
+    pp ← get_pp T ;;
+    read_hash T ((pp, t), m)
+  };
+  [ HASH ] : { hash_input T ~> th_N T } (x) {
+    hash_body x
+  }
+].
+ssprove_valid.
+all: first [exact: query_body_valid | exact: shadow_get_pp_valid |
+  exact: shadow_read_hash_valid | exact: hash_body_valid].
+Defined.
+
+Lemma shadow_query_resolve b t :
+  resolve (shadow_game b) (UQUERY, (th_T T, th_N T)) t = query_body b t.
+Proof. by rewrite /shadow_game /resolve /= coerce_kleisliE. Qed.
+
 End Game.
 End smud_shadow.
