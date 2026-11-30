@@ -13,11 +13,11 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability fill_exchange fill_avoid.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_state prf_invariant prf_adaptive prf_numeric prf_redraw
+  oracle prf prf_shadow prf_state prf_invariant prf_adaptive prf_numeric prf_redraw
   smud_shadow smud_bound smud_invariant completion completed_invariant completed_kernel.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation games.prf prf_rom GRing.Theory Num.Theory Order.POrderTheory.
+Import PackageNotation games.prf prf_rom prf_shadow GRing.Theory Num.Theory Order.POrderTheory.
 #[local] Open Scope package_scope.
 #[local] Open Scope ring_scope.
 
@@ -65,9 +65,9 @@ Lemma prf_ideal_hit key p q (L : Locations)
     (sepL : fseparate L (locations F))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_PRF_rom F) c) :
   dmargin (bad_pair (prf_bad F key))
-    (completed_run (code_link c (PRF_rom F p q false)) (prf_initial key)) =
+    (completed_run (code_link c (prf_shadow_game F p q false)) (prf_initial key)) =
   dmargin (bad_pair prf_hit)
-    (completed_run (code_link c (PRF_rom F p q false)) (prf_initial key)).
+    (completed_run (code_link c (prf_shadow_game F p q false)) (prf_initial key)).
 Proof.
 rewrite !dmarginE.
 apply: distr_ext => z.
@@ -118,7 +118,7 @@ Lemma prf_bad_le p q (L : Locations)
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_PRF_rom F) c) :
   (\dlet_(key <- Pr_fst (kh_dK F))
     dmargin (bad_pair (prf_bad F key))
-      (completed_run (code_link c (PRF_rom F p q false)) (prf_initial key))) true
+      (completed_run (code_link c (prf_shadow_game F p q false)) (prf_initial key))) true
   <= q%:R / N%:R.
 Proof.
 pose key0 := enc (Ordinal hpos).
@@ -130,8 +130,8 @@ rewrite prf_initial_redraw dlet_dmargin_ext in hd.
 rewrite hd.
 have he : dmargin (bad_pair prf_hit)
     (lift_heap (prf_redraw F)
-      (completed_run (code_link c (PRF_rom F p q false)) (prf_initial key0))) true =
-    (\dlet_(out <- completed_run (code_link c (PRF_rom F p q false))
+      (completed_run (code_link c (prf_shadow_game F p q false)) (prf_initial key0))) true =
+    (\dlet_(out <- completed_run (code_link c (prf_shadow_game F p q false))
         (prf_initial key0)) dmargin prf_hit (prf_redraw F out.2)) true.
 { rewrite -lift_heap_bad pr_pred1 pr_dmargin.
   apply: eq_pr => out.

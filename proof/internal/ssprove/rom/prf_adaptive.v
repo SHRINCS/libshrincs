@@ -12,18 +12,18 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_state prf_coupling
+  oracle prf prf_shadow prf_state prf_coupling
   prf_invariant completion completed_invariant completed_coupling.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation games.prf prf_rom GRing.Theory.
+Import PackageNotation games.prf prf_rom prf_shadow GRing.Theory.
 #[local] Open Scope package_scope.
 #[local] Open Scope ring_scope.
 
 Section Adaptive.
 Context (F : khf) (key : kh_K F) (p q : nat).
 Context (hN : LosslessCode (kh_dN F)).
-Context (L : Locations) (sepL : fseparate L (prf_rom.locations F)).
+Context (L : Locations) (sepL : fseparate L (prf_shadow.locations F)).
 
 Lemma prf_adversary_locations (l : Location) : fhas L l ->
   [/\ l.1 != (map_loc F).1, l.1 != (plants_loc F).1,
@@ -33,7 +33,7 @@ Proof.
 move=> hl.
 have hn := notin_has_separate _ _ _ hl sepL.
 split; apply/negP => /eqP he;
-  move: hn; rewrite he /prf_rom.locations domm_mkfmap !inE eqxx
+  move: hn; rewrite he /prf_shadow.locations domm_mkfmap !inE eqxx
     ?orbT ?orTb //.
 Qed.
 
@@ -41,10 +41,10 @@ Lemma prf_adaptive_couple {A : choiceType} (c : raw_code A)
     (vc : ValidCode L (I_PRF_rom F) c) h :
   prf_inv F key h ->
   ndist (bad_pair (prf_bad F key))
-    (completed_run (code_link c (PRF_rom F p q true)) (prf_overlay F key h)) =
+    (completed_run (code_link c (prf_shadow_game F p q true)) (prf_overlay F key h)) =
   dmargin (tw_pair (prf_overlay F key))
     (ndist (bad_pair (prf_bad F key))
-      (completed_run (code_link c (PRF_rom F p q false)) h)).
+      (completed_run (code_link c (prf_shadow_game F p q false)) h)).
 Proof.
 move=> hi.
 eapply completed_couple with (Inv := prf_inv F key) (L := L)
@@ -77,9 +77,9 @@ Qed.
 Lemma prf_adaptive_good {A : choiceType} (c : raw_code A)
     (vc : ValidCode L (I_PRF_rom F) c) h (E : pred (option A)) :
   prf_inv F key h ->
-  \P_[completed_run (code_link c (PRF_rom F p q true)) (prf_overlay F key h)]
+  \P_[completed_run (code_link c (prf_shadow_game F p q true)) (prf_overlay F key h)]
     [pred out | E out.1 && ~~ prf_bad F key out.2] =
-  \P_[completed_run (code_link c (PRF_rom F p q false)) h]
+  \P_[completed_run (code_link c (prf_shadow_game F p q false)) h]
     [pred out | E out.1 && ~~ prf_bad F key out.2].
 Proof.
 move=> hi.
@@ -96,11 +96,11 @@ Qed.
 Lemma prf_adaptive_bound {A : choiceType} (c : raw_code A)
     (vc : ValidCode L (I_PRF_rom F) c) h (E : pred A) :
   prf_inv F key h ->
-  `|\P_[Pr_code (code_link c (PRF_rom F p q true)) (prf_overlay F key h)]
+  `|\P_[Pr_code (code_link c (prf_shadow_game F p q true)) (prf_overlay F key h)]
       [pred out | E out.1] -
-    \P_[Pr_code (code_link c (PRF_rom F p q false)) h]
+    \P_[Pr_code (code_link c (prf_shadow_game F p q false)) h]
       [pred out | E out.1]| <=
-  \P_[completed_run (code_link c (PRF_rom F p q false)) h]
+  \P_[completed_run (code_link c (prf_shadow_game F p q false)) h]
     (bad_pair (prf_bad F key)).
 Proof.
 move=> hi.

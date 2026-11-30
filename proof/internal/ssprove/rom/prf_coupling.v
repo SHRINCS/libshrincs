@@ -12,11 +12,11 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_state prf_invariant smud_shadow completion
+  oracle prf prf_shadow prf_state prf_invariant smud_shadow completion
   completed_invariant completed_coupling.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation games.prf prf_rom GRing.Theory.
+Import PackageNotation games.prf prf_rom prf_shadow GRing.Theory.
 #[local] Open Scope package_scope.
 
 Section Coupling.
@@ -172,14 +172,14 @@ Qed.
 Lemma prf_oracle_couple p q (o : opsig) (x : src o) :
   fhas (I_PRF_rom F) o -> forall h, prf_inv F key h ->
   ndist (bad_pair (prf_bad F key))
-    (completed_run (resolve (PRF_rom F p q true) o x) (prf_overlay F key h)) =
+    (completed_run (resolve (prf_shadow_game F p q true) o x) (prf_overlay F key h)) =
   dmargin (tw_pair (prf_overlay F key))
     (ndist (bad_pair (prf_bad F key))
-      (completed_run (resolve (PRF_rom F p q false) o x) h)).
+      (completed_run (resolve (prf_shadow_game F p q false) o x) h)).
 Proof.
 move=> ho h hi; fmap_invert ho.
-- rewrite !query_resolve. exact: prf_query_couple.
-- rewrite !hash_resolve. exact: prf_hash_couple.
+- rewrite !shadow_query_resolve. exact: prf_query_couple.
+- rewrite !shadow_hash_resolve. exact: prf_hash_couple.
 Qed.
 
 End Coupling.

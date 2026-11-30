@@ -13,7 +13,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf completion completed_invariant completed_kernel smud_warm.
+  oracle prf prf_shadow completion completed_invariant completed_kernel smud_warm.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation games.prf prf_rom GRing.Theory.
@@ -125,35 +125,26 @@ Lemma prf_warm_oracle p q b (o : opsig) (x : src o) h :
   lift_heap prf_warm (completed_run (resolve (PRF_rom F p q b) o x) h).
 Proof.
 move=> ho; fmap_invert ho.
-- rewrite query_resolve /query_body.
+- rewrite /PRF_rom /resolve /= coerce_kleisliE.
   apply: completed_kernel_get; first by apply: prf_warm_get.
   move=> ms s.
   apply: completed_kernel_assert.
   apply: completed_kernel_assert.
   apply: completed_kernel_put; first by apply: prf_warm_put.
-  eapply completed_kernel_bind with (c0 := get_key F) (c1 := get_key F).
-  + exact: prf_warm_seed.
-  + move=> k s'.
-    apply: completed_kernel_bind.
-    * case: b; [exact: prf_warm_read | exact: prf_warm_dist].
-    * move=> y s''.
-      apply: completed_kernel_get; first by apply: prf_warm_get.
-      move=> ps s'''.
-      apply: completed_kernel_put; first by apply: prf_warm_put.
-      by rewrite /= /lift_heap dlet_unit_ext dmarginE.
-- rewrite hash_resolve /hash_body.
+  case: b.
+  + eapply completed_kernel_bind with (c0 := get_key F) (c1 := get_key F).
+    * exact: prf_warm_seed.
+    * move=> k s'. exact: prf_warm_read.
+  + rewrite bind_ret. exact: prf_warm_dist.
+- rewrite /PRF_rom /resolve /= coerce_kleisliE.
   eapply completed_kernel_bind with
     (c0 := rom_charge 4101 q) (c1 := rom_charge 4101 q).
   + exact: prf_warm_charge.
-  + move=> u s.
-    apply: completed_kernel_get; first by apply: prf_warm_get.
-    move=> qs s'.
-    apply: completed_kernel_put; first by apply: prf_warm_put.
-    exact: prf_warm_read.
+  + move=> u s. exact: prf_warm_read.
 Qed.
 
 Lemma prf_warm_adaptive p q b (L : Locations)
-    (sepL : fseparate L (prf_rom.locations F))
+    (sepL : fseparate L (prf_shadow.locations F))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_PRF_rom F) c) h :
   (\dlet_(s <- prf_warm h) completed_run (code_link c (PRF_rom F p q b)) s) =
   lift_heap prf_warm (completed_run (code_link c (PRF_rom F p q b)) h).
@@ -162,7 +153,7 @@ have hloc l : fhas L l -> l.1 != (prf_k_loc F).1.
 { move=> hl.
   have hn := notin_has_separate _ _ _ hl sepL.
   apply/negP => /eqP he.
-  by move: hn; rewrite he /prf_rom.locations domm_mkfmap !inE eqxx ?orbT ?orTb. }
+  by move: hn; rewrite he /prf_shadow.locations domm_mkfmap !inE eqxx ?orbT ?orTb. }
 eapply completed_kernel_link with (Inv := fun _ => True) (L := L)
   (I := I_PRF_rom F) (K := prf_warm).
 - move=> s l hl.
@@ -200,7 +191,7 @@ by rewrite dletC prf_warm_weight mul1r.
 Qed.
 
 Lemma prf_warm_code p q b (L : Locations)
-    (sepL : fseparate L (prf_rom.locations F))
+    (sepL : fseparate L (prf_shadow.locations F))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_PRF_rom F) c) :
   dfst (Pr_code (code_link c (PRF_rom F p q b)) empty_heap) =
   \dlet_(pp <- Pr_fst (kh_dK F))

@@ -13,10 +13,10 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_state completion completed_invariant smud_shadow_invariant.
+  oracle prf prf_shadow prf_state completion completed_invariant smud_shadow_invariant.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation games.prf prf_rom.
+Import PackageNotation games.prf prf_rom prf_shadow.
 #[local] Open Scope package_scope.
 
 Section Invariant.
@@ -111,11 +111,11 @@ Qed.
 Lemma prf_ideal_inv p q (o : opsig) (x : src o) :
   fhas (I_PRF_rom F) o ->
   completed_preserves (prf_inv F key)
-    (resolve (PRF_rom F p q false) o x).
+    (resolve (prf_shadow_game F p q false) o x).
 Proof.
 move=> ho; fmap_invert ho.
-- rewrite query_resolve. exact: prf_query_inv.
-- rewrite hash_resolve. exact: prf_hash_inv.
+- rewrite shadow_query_resolve. exact: prf_query_inv.
+- rewrite shadow_hash_resolve. exact: prf_hash_inv.
 Qed.
 
 Lemma prf_key_bad :
@@ -172,11 +172,11 @@ Qed.
 Lemma prf_oracle_bad p q b (o : opsig) (x : src o) :
   fhas (I_PRF_rom F) o ->
   completed_preserves (fun h => is_true (prf_bad F key h))
-    (resolve (PRF_rom F p q b) o x).
+    (resolve (prf_shadow_game F p q b) o x).
 Proof.
 move=> ho; fmap_invert ho.
-- rewrite query_resolve. exact: prf_query_bad.
-- rewrite hash_resolve. exact: prf_hash_bad.
+- rewrite shadow_query_resolve. exact: prf_query_bad.
+- rewrite shadow_hash_resolve. exact: prf_hash_bad.
 Qed.
 
 End Invariant.

@@ -13,11 +13,11 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability heap_observe.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_state prf_adaptive prf_bound prf_warm nominal_extra
+  oracle prf prf_shadow prf_erasure prf_state prf_adaptive prf_bound prf_warm nominal_extra
   smud_security completion.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation games.prf prf_rom GRing.Theory Num.Theory Order.POrderTheory.
+Import PackageNotation games.prf prf_rom prf_shadow GRing.Theory Num.Theory Order.POrderTheory.
 #[local] Open Scope package_scope.
 #[local] Open Scope sep_scope.
 #[local] Open Scope ring_scope.
@@ -40,17 +40,25 @@ Qed.
 Lemma prf_original_initial p q b (L : Locations)
     (sepL : fseparate L (locations F))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_PRF_rom F) c) key :
-  dfst (Pr_code (code_link c (PRF_rom F p q b)) (prf_initial F key)) =
+  dfst (Pr_code (code_link c (prf_shadow_game F p q b)) (prf_initial F key)) =
   dfst (Pr_code (code_link c (PRF_rom F p q b))
     (set_heap empty_heap (prf_k_loc F) (Some key))).
 Proof.
-have hu := fsubmapUr _ _ (fseparate_compat _ _ sepL).
+have hs : prf_seeded F (prf_initial F key).
+{ by rewrite /prf_seeded prf_initial_key. }
+rewrite -(prf_erase_output F p q b L sepL c vc _ hs).
+have he : prf_erase F (prf_initial F key) = prf_initial F key.
+{ by rewrite /prf_initial !prf_erase_put // prf_erase_empty. }
+rewrite he.
+have hsub : fsubmap (prf_rom.locations F) (prf_shadow.locations F).
+{ rewrite /prf_rom.locations /prf_shadow.locations; fmap_solve. }
+have hu := fsubmapUr_trans _ _ _ (fseparate_compat _ _ sepL) hsub.
 have hv := valid_injectLocations _ _ _ _ (fsubmapUl L (locations F)) vc.
 have vp := valid_package_inject_locations _ _ _ _ _ hu (pack_valid (PRF_rom F p q b)).
 apply: (Pr_code_heap_observe _ _ _ (valid_code_link _ _ _ _ _ _ hv vp)).
 apply: prf_initial_observe.
 apply: (fsubmap_fhas _ _ _ hu).
-rewrite /locations; fmap_solve.
+rewrite /prf_rom.locations; fmap_solve.
 Qed.
 
 Context (hK : LosslessCode (kh_dK F)) (hN : LosslessCode (kh_dN F)).
@@ -88,7 +96,7 @@ rewrite (prf_warm_code F hK p q false L sepL c vc).
 apply: le_trans (_ : _ <=
   (\dlet_(key <- Pr_fst (kh_dK F))
     dmargin (bad_pair (prf_bad F key))
-      (completed_run (code_link c (PRF_rom F p q false)) (prf_initial F key))) true) _.
+      (completed_run (code_link c (prf_shadow_game F p q false)) (prf_initial F key))) true) _.
 - apply: prf_uniform_mix_le => key.
   rewrite -(prf_original_initial p q true L sepL c vc key).
   rewrite -(prf_original_initial p q false L sepL c vc key).
@@ -97,8 +105,8 @@ apply: le_trans (_ : _ <=
     (prf_initial F key) (fun b => b) (prf_initial_inv F key).
   rewrite prf_initial_overlay in hb.
   have he : dmargin (bad_pair (prf_bad F key))
-      (completed_run (code_link c (PRF_rom F p q false)) (prf_initial F key)) true =
-      \P_[completed_run (code_link c (PRF_rom F p q false)) (prf_initial F key)]
+      (completed_run (code_link c (prf_shadow_game F p q false)) (prf_initial F key)) true =
+      \P_[completed_run (code_link c (prf_shadow_game F p q false)) (prf_initial F key)]
         (bad_pair (prf_bad F key)).
   { rewrite pr_pred1 pr_dmargin.
     apply: eq_pr => out.

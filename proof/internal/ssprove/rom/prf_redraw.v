@@ -12,11 +12,11 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_state prf_invariant prf_adaptive completion
+  oracle prf prf_shadow prf_state prf_invariant prf_adaptive completion
   completed_invariant completed_kernel.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation games.prf prf_rom.
+Import PackageNotation games.prf prf_rom prf_shadow.
 #[local] Open Scope package_scope.
 
 Section Redraw.
@@ -109,8 +109,8 @@ Lemma prf_redraw_adaptive key p q (L : Locations)
     (sepL : fseparate L (locations F))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_PRF_rom F) c) h :
   prf_inv F key h ->
-  (\dlet_(s <- prf_redraw h) completed_run (code_link c (PRF_rom F p q false)) s) =
-  lift_heap prf_redraw (completed_run (code_link c (PRF_rom F p q false)) h).
+  (\dlet_(s <- prf_redraw h) completed_run (code_link c (prf_shadow_game F p q false)) s) =
+  lift_heap prf_redraw (completed_run (code_link c (prf_shadow_game F p q false)) h).
 Proof.
 move=> hi.
 eapply completed_kernel_link with (Inv := prf_inv F key) (L := L)
@@ -126,8 +126,8 @@ eapply completed_kernel_link with (Inv := prf_inv F key) (L := L)
   exact: prf_inv_put.
 - move=> o x ho s [hk _].
   fmap_invert ho.
-  + rewrite query_resolve. exact: prf_redraw_query hk.
-  + rewrite hash_resolve. exact: prf_redraw_hash.
+  + rewrite shadow_query_resolve. exact: prf_redraw_query hk.
+  + rewrite shadow_hash_resolve. exact: prf_redraw_hash.
 - move=> o x ho. exact: prf_ideal_inv.
 - exact: vc.
 - exact: hi.

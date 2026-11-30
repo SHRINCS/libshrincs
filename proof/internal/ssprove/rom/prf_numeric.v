@@ -11,11 +11,11 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_state prf_invariant completion completed_invariant
+  oracle prf prf_shadow prf_state prf_invariant completion completed_invariant
   smud_shadow_invariant.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation games.prf prf_rom.
+Import PackageNotation games.prf prf_rom prf_shadow.
 #[local] Open Scope package_scope.
 
 Section Numeric.
@@ -85,21 +85,21 @@ Qed.
 
 Lemma prf_numeric_oracle p (o : opsig) (x : src o) :
   fhas (I_PRF_rom F) o ->
-  completed_preserves prf_numeric_inv (resolve (PRF_rom F p q false) o x).
+  completed_preserves prf_numeric_inv (resolve (prf_shadow_game F p q false) o x).
 Proof.
 move=> ho h [hi hn] out hout.
 split; first exact: (prf_ideal_inv F key p q o x ho h hi out hout).
 fmap_invert ho.
-- rewrite query_resolve in hout.
+- rewrite shadow_query_resolve in hout.
   exact: (prf_numeric_query p x h hn out hout).
-- rewrite hash_resolve in hout.
+- rewrite shadow_hash_resolve in hout.
   exact: (prf_numeric_hash x h hn out hout).
 Qed.
 
 Lemma prf_numeric_adaptive (L : Locations) p
     (sepL : fseparate L (locations F))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_PRF_rom F) c) :
-  completed_preserves prf_numeric_inv (code_link c (PRF_rom F p q false)).
+  completed_preserves prf_numeric_inv (code_link c (prf_shadow_game F p q false)).
 Proof.
 apply: completed_preserves_link vc _ _.
 - move=> l v hl h [hi hn].
