@@ -174,6 +174,57 @@ rewrite /pr (reindex_psum_onto
   by rewrite completed_run_some.
 Qed.
 
+Lemma completed_run_abort_zero {A : choiceType} (c : raw_code A) h :
+  dweight (Pr_code c h) = 1 ->
+  forall h', completed_run c h (None, h') = 0.
+Proof.
+move=> hc h'.
+have he := completed_run_event c h predT.
+have hs : \P_[completed_run c h] [pred out | isSome out.1] = 1.
+{ rewrite -hc -he.
+  reflexivity. }
+have hz : \P_[completed_run c h] (predC [pred out | isSome out.1]) = 0.
+{ by rewrite pr_predC completed_run_weight hs subrr. }
+exact: (pr_eq0 hz (x := (None, h')) erefl).
+Qed.
+
+Lemma completed_run_lossless {A : choiceType} (c : raw_code A) h :
+  dweight (Pr_code c h) = 1 ->
+  completed_run c h = dmargin (fun out => (Some out.1, out.2)) (Pr_code c h).
+Proof.
+move=> hc.
+apply: distr_ext => -[[a|] h'].
+- rewrite completed_run_some dmarginE dletE.
+  rewrite -(dlet_dunit_id (Pr_code c h) (a, h')) dletE.
+  apply: eq_psum => [[x s]].
+  by rewrite !dunit1E !xpair_eqE /=.
+- rewrite (completed_run_abort_zero c h hc h') dmarginE.
+  symmetry.
+  apply: dlet_at0 => [[x s]].
+  by rewrite dunit1E /=.
+Qed.
+
+Lemma completed_dist_bind {A B : choice_type} (d : dist A)
+    (k : A -> raw_code B) h :
+  LosslessCode d ->
+  completed_run (x ← d ;; k x) h =
+    \dlet_(x <- Pr_fst d) completed_run (k x) h.
+Proof.
+move=> hd.
+have he : Pr_code d h = \dlet_(x <- Pr_fst d) dunit (x, h).
+{ rewrite -{1}(bind_ret _ d) (Pr_code_fst (prog_valid d)).
+  by apply: eq_dlet => x; rewrite Pr_code_ret. }
+have hw : dweight (Pr_code d h) = 1.
+{ rewrite he.
+  apply: dweight_dlet_one; last by move=> x; rewrite pr_dunit.
+  by rewrite pr_predT; exact: hd. }
+rewrite completed_run_bind (completed_run_lossless d h hw).
+apply: distr_ext => z.
+rewrite dlet_dmargin /= he (dlet_dlet_ext (t := Pr_fst d)).
+apply: eq_dlet_at => x.
+by rewrite dlet_unit_ext.
+Qed.
+
 (** Equality of good observations in two completed executions suffices:
     all remaining probability mass, including aborted runs, is charged
     once to the bad event of the ideal execution. *)

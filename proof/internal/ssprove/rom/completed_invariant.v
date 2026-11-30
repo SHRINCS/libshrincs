@@ -124,7 +124,7 @@ Qed.
 
 Section Transcript.
 Context (T : thf) (C : th_T T -> bool) (q : nat).
-Local Notation safe := (smud_trace_safe T C q).
+Local Abbreviation safe := (smud_trace_safe T C q).
 
 Lemma completed_smud_get_pp : completed_preserves safe (get_pp T).
 Proof.
