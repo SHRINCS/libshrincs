@@ -15,6 +15,10 @@ From Shrincs.internal.ssprove.rom Require Import
 Import PackageNotation smtcr smtcr_rom smtcr_shadow.
 #[local] Open Scope package_scope.
 
+Ltac tcr_heap :=
+  repeat first [rewrite get_set_heap_eq |
+    rewrite get_set_heap_neq; first by []].
+
 Section Invariant.
 Context (T : thf) (C : th_T T -> bool).
 
@@ -135,10 +139,6 @@ Definition query_heap h t m y :=
         (tcr_tws_loc T) (rcons (get_heap h (tcr_tws_loc T)) t))
       (row_loc T) (((t, m), y) :: get_heap h (row_loc T)))
     (targets_loc T) (setm (get_heap h (targets_loc T)) t (m, y)).
-
-Ltac tcr_heap :=
-  repeat first [rewrite get_set_heap_eq |
-    rewrite get_set_heap_neq; first by []].
 
 Lemma state_inv_query h t m y : state_inv T C h -> C t ->
   get_heap h tcr_rev_loc = false -> t \notin get_heap h (tcr_tws_loc T) ->
