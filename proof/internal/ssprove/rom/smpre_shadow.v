@@ -11,9 +11,9 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle smud smud_shadow smpre.
+From Shrincs.internal.ssprove.rom Require Import oracle smud smud_shadow smpre smpre_cached.
 
-Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom.
+Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom smpre_cached.
 #[local] Open Scope package_scope.
 #[local] Open Scope sep_scope.
 

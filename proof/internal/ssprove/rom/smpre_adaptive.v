@@ -12,11 +12,11 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud smud_shadow smud_shadow_state smpre smpre_shadow smpre_state
+  oracle smud smud_shadow smud_shadow_state smpre smpre_cached smpre_shadow smpre_state
   smpre_invariant smpre_coupling completion completed_invariant completed_coupling.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom smpre_shadow GRing.Theory.
+Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom smpre_cached smpre_shadow GRing.Theory.
 #[local] Open Scope package_scope.
 #[local] Open Scope ring_scope.
 

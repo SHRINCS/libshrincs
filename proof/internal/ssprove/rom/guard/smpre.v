@@ -27,7 +27,7 @@ move=> hc; simplify_linking.
 by rewrite (negbTE hc).
 Qed.
 
-Lemma smpre_rom_query_phase_abort b p q t h : get_heap h ud_rev_loc = true ->
+Lemma smpre_rom_query_phase_abort b p q t h : get_heap h pre_rev_loc = true ->
   Pr_code (resolve (SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N T)) t) h =
   Pr_code fail h.
 Proof.
@@ -37,7 +37,7 @@ by rewrite Pr_code_get hr /=.
 Qed.
 
 Lemma smpre_rom_query_budget_abort b p q t h :
-  get_heap h ud_rev_loc = false -> (p <= size (get_heap h (ud_tws_loc T)))%nat ->
+  get_heap h pre_rev_loc = false -> (p <= size (get_heap h (pre_tws_loc T)))%nat ->
   Pr_code (resolve (SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N T)) t) h =
   Pr_code fail h.
 Proof.
@@ -47,7 +47,7 @@ by rewrite Pr_code_get hr /= Pr_code_get ltnNge hc /=.
 Qed.
 
 Lemma smpre_rom_query_duplicate_abort b p q t h :
-  get_heap h ud_rev_loc = false -> t \in get_heap h (ud_tws_loc T) ->
+  get_heap h pre_rev_loc = false -> t \in get_heap h (pre_tws_loc T) ->
   Pr_code (resolve (SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N T)) t) h =
   Pr_code fail h.
 Proof.
@@ -57,7 +57,7 @@ rewrite Pr_code_get hr /= Pr_code_get ht /=.
 by case: (_ < p)%nat.
 Qed.
 
-Lemma smpre_rom_check_phase_abort b p q j m h : get_heap h ud_rev_loc = false ->
+Lemma smpre_rom_check_phase_abort b p q j m h : get_heap h pre_rev_loc = false ->
   Pr_code (resolve (SMPRE_rom T C p q b) (PCHECK, ('nat × th_M T, 'bool)) (j, m)) h =
   Pr_code fail h.
 Proof.
@@ -66,7 +66,7 @@ by rewrite Pr_code_get hr /=.
 Qed.
 
 Lemma smpre_rom_check_missing_target b p q j m h :
-  get_heap h ud_rev_loc = true -> getm (get_heap h (targets_loc T)) j = None ->
+  get_heap h pre_rev_loc = true -> getm (get_heap h (pre_tgts_loc T)) j = None ->
   Pr_code (resolve (SMPRE_rom T C p q b) (PCHECK, ('nat × th_M T, 'bool)) (j, m)) h =
   Pr_code (ret false) h.
 Proof.
@@ -75,15 +75,15 @@ by rewrite Pr_code_get hr /= Pr_code_get hj /=.
 Qed.
 
 Lemma smpre_rom_check_budget_abort b p q j m h pp t y :
-  get_heap h ud_rev_loc = true -> get_heap h (ud_pp_loc T) = Some pp ->
-  getm (get_heap h (targets_loc T)) j = Some (t, y) ->
-  (q <= get_heap h count_loc)%nat ->
+  get_heap h pre_rev_loc = true -> get_heap h (pre_pp_loc T) = Some pp ->
+  getm (get_heap h (pre_tgts_loc T)) j = Some (t, y) ->
+  (q <= get_heap h pre_count_loc)%nat ->
   Pr_code (resolve (SMPRE_rom T C p q b) (PCHECK, ('nat × th_M T, 'bool)) (j, m)) h =
   Pr_code fail h.
 Proof.
 move=> hr hp hj hc; simplify_linking.
-rewrite Pr_code_get hr /= Pr_code_get hj /= /get_pp Pr_code_get hp /=.
-rewrite /rom_charge Pr_code_get ltnNge hc /=.
+rewrite Pr_code_get hr /= Pr_code_get hj /= /pre_get_pp Pr_code_get hp /=.
+rewrite /pre_charge /rom_charge Pr_code_get ltnNge hc /=.
 by rewrite !Pr_code_sample !dlet_null_ext.
 Qed.
 
@@ -95,12 +95,12 @@ move=> hc; simplify_linking.
 by rewrite hc /=.
 Qed.
 
-Lemma smpre_rom_hash_budget_abort b p q x h : (q <= get_heap h count_loc)%nat ->
+Lemma smpre_rom_hash_budget_abort b p q x h : (q <= get_heap h pre_count_loc)%nat ->
   Pr_code (resolve (SMPRE_rom T C p q b) (smpre_rom.HASH, (hash_input T, th_N T)) x) h =
   Pr_code fail h.
 Proof.
 move=> hc; simplify_linking.
-rewrite /rom_charge Pr_code_get ltnNge hc /=.
+rewrite /pre_charge /rom_charge Pr_code_get ltnNge hc /=.
 by rewrite !Pr_code_sample !dlet_null_ext.
 Qed.
 

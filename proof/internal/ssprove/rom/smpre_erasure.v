@@ -6,17 +6,17 @@
 (** * Shrincs.internal.ssprove.rom.smpre_erasure
 
     Erase hidden-input and image-hit instrumentation from SM-PRE.
-    The public target cache and all guards are preserved. *)
+    The proof-side target cache and all guards are preserved. *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud smud_shadow smpre smpre_shadow smpre_state smpre_adaptive
+  oracle smud smud_shadow smpre smpre_cached smpre_shadow smpre_state smpre_adaptive
   completion completed_invariant completed_kernel.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom smpre_shadow GRing.Theory.
+Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom smpre_cached smpre_shadow GRing.Theory.
 #[local] Open Scope package_scope.
 
 Section Erasure.
@@ -114,7 +114,7 @@ apply: eq_dlet => -[a s].
 by rewrite dmarginE dlet_unit_ext.
 Qed.
 
-Lemma smpre_erase_locations l : fhas (smpre_rom.locations T) l ->
+Lemma smpre_erase_locations l : fhas (smpre_cached.locations T) l ->
   [/\ l.1 != (plants_loc T).1, l.1 != (queries_loc T).1,
       l.1 != (outputs_loc T).1 & l.1 != image_loc.1].
 Proof.
@@ -126,7 +126,7 @@ Lemma smpre_erase_read h x :
   completed_run (read_hash T x) (smpre_erase h) =
   dmargin (tw_pair smpre_erase) (completed_run (read_hash T x) h).
 Proof.
-eapply smpre_erase_frame with (L := smpre_rom.locations T).
+eapply smpre_erase_frame with (L := smpre_cached.locations T).
 - exact: smpre_erase_locations.
 - exact: smpre_read_valid.
 Qed.
@@ -135,7 +135,7 @@ Lemma smpre_erase_seed h :
   completed_run (get_pp T) (smpre_erase h) =
   dmargin (tw_pair smpre_erase) (completed_run (get_pp T) h).
 Proof.
-eapply smpre_erase_frame with (L := smpre_rom.locations T).
+eapply smpre_erase_frame with (L := smpre_cached.locations T).
 - exact: smpre_erase_locations.
 - exact: smpre_seed_valid.
 Qed.
@@ -200,11 +200,11 @@ exact: smpre_erase_cache.
 Qed.
 
 Lemma smpre_erase_query C p q b h t :
-  completed_run (resolve (SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N T)) t)
+  completed_run (resolve (SMPRE_cached T C p q b) (PQUERY, (th_T T, th_N T)) t)
     (smpre_erase h) =
   dmargin (tw_pair smpre_erase) (completed_run (query_body T C p true t) h).
 Proof.
-rewrite /SMPRE_rom /resolve /= coerce_kleisliE /query_body /smud_shadow.query_body.
+rewrite /SMPRE_cached /resolve /= coerce_kleisliE /query_body /smud_shadow.query_body.
 cbn [bind completed_run].
 rewrite [LHS]completed_assert.
 case: (C t); last by rewrite assertD_false completed_bind_fail dmarginE dlet_unit_ext.
@@ -245,7 +245,7 @@ Lemma smpre_erase_hash C q h x :
 Proof.
 rewrite /hash_body /smud_shadow.hash_body bind_assoc.
 apply: smpre_erase_bind.
-- eapply smpre_erase_frame with (L := smpre_rom.locations T).
+- eapply smpre_erase_frame with (L := smpre_cached.locations T).
   + exact: smpre_erase_locations.
   + exact: smpre_charge_valid.
 - move=> u s; cbn [bind completed_run].
@@ -256,11 +256,11 @@ apply: smpre_erase_bind.
 Qed.
 
 Lemma smpre_erase_check C p q b h j m :
-  completed_run (resolve (SMPRE_rom T C p q b) (PCHECK, ('nat × th_M T, 'bool)) (j, m))
+  completed_run (resolve (SMPRE_cached T C p q b) (PCHECK, ('nat × th_M T, 'bool)) (j, m))
     (smpre_erase h) =
   dmargin (tw_pair smpre_erase) (completed_run (check_body T C q b j m) h).
 Proof.
-rewrite /SMPRE_rom /resolve /= coerce_kleisliE /check_body.
+rewrite /SMPRE_cached /resolve /= coerce_kleisliE /check_body.
 cbn [completed_run].
 rewrite smpre_erase_get // !completed_assert.
 case: (get_heap h ud_rev_loc); last by rewrite dmarginE dlet_unit_ext.
@@ -281,37 +281,37 @@ Qed.
 
 Lemma smpre_erase_original C p q b (o : opsig) (x : src o) h :
   fhas (I_SMPRE_rom T) o ->
-  completed_run (resolve (SMPRE_rom T C p q b) o x) (smpre_erase h) =
-  dmargin (tw_pair smpre_erase) (completed_run (resolve (SMPRE_rom T C p q b) o x) h).
+  completed_run (resolve (SMPRE_cached T C p q b) o x) (smpre_erase h) =
+  dmargin (tw_pair smpre_erase) (completed_run (resolve (SMPRE_cached T C p q b) o x) h).
 Proof.
-move=> ho; eapply smpre_erase_frame with (L := smpre_rom.locations T).
+move=> ho; eapply smpre_erase_frame with (L := smpre_cached.locations T).
 - exact: smpre_erase_locations.
-- exact: (valid_resolve _ _ _ _ o x (pack_valid (SMPRE_rom T C p q b)) ho).
+- exact: (valid_resolve _ _ _ _ o x (pack_valid (SMPRE_cached T C p q b)) ho).
 Qed.
 
 Lemma smpre_erase_oracle C p q b (o : opsig) (x : src o) h :
   fhas (I_SMPRE_rom T) o ->
-  completed_run (resolve (SMPRE_rom T C p q b) o x) (smpre_erase h) =
+  completed_run (resolve (SMPRE_cached T C p q b) o x) (smpre_erase h) =
   dmargin (tw_pair smpre_erase)
     (completed_run (resolve (smpre_shadow_game T C p q true b) o x) h).
 Proof.
 move=> ho; have hf := smpre_erase_original C p q b o x h ho.
 fmap_invert ho.
 - rewrite query_resolve; exact: smpre_erase_query.
-- rewrite /SMPRE_rom /smpre_shadow_game /resolve /= coerce_kleisliE in hf *.
+- rewrite /SMPRE_cached /smpre_shadow_game /resolve /= coerce_kleisliE in hf *.
   exact: hf.
 - case: x => j m in hf *; rewrite check_resolve; exact: smpre_erase_check.
 - case: x => t m in hf *.
-  rewrite /SMPRE_rom /smpre_shadow_game /resolve /= coerce_kleisliE in hf *.
+  rewrite /SMPRE_cached /smpre_shadow_game /resolve /= coerce_kleisliE in hf *.
   exact: hf.
-- rewrite hash_resolve /SMPRE_rom /resolve /= coerce_kleisliE.
+- rewrite hash_resolve /SMPRE_cached /resolve /= coerce_kleisliE.
   exact: smpre_erase_hash.
 Qed.
 
 Lemma smpre_erase_adaptive C p q b (L : Locations)
     (sepL : fseparate L (smpre_shadow.locations T))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_SMPRE_rom T) c) h :
-  completed_run (code_link c (SMPRE_rom T C p q b)) (smpre_erase h) =
+  completed_run (code_link c (SMPRE_cached T C p q b)) (smpre_erase h) =
   dmargin (tw_pair (smpre_erase))
     (completed_run (code_link c (smpre_shadow_game T C p q true b)) h).
 Proof.
@@ -324,7 +324,7 @@ have hn l : fhas L l -> forall l' : Location,
   rewrite he.
   exact: fhas_in hl'. }
 have hk : (\dlet_(s <- dunit (smpre_erase h))
-      completed_run (code_link c (SMPRE_rom T C p q b)) s) =
+      completed_run (code_link c (SMPRE_cached T C p q b)) s) =
     lift_heap (fun s => dunit (smpre_erase s))
       (completed_run (code_link c (smpre_shadow_game T C p q true b)) h).
 { eapply completed_kernel_link with (Inv := fun _ => True) (L := L)
@@ -354,7 +354,7 @@ Lemma smpre_erase_event C p q b (L : Locations)
     (sepL : fseparate L (smpre_shadow.locations T))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_SMPRE_rom T) c)
     h (E : pred A) :
-  \P_[Pr_code (code_link c (SMPRE_rom T C p q b)) (smpre_erase h)]
+  \P_[Pr_code (code_link c (SMPRE_cached T C p q b)) (smpre_erase h)]
     [pred out | E out.1] =
   \P_[Pr_code (code_link c (smpre_shadow_game T C p q true b)) h]
     [pred out | E out.1].
@@ -367,7 +367,7 @@ Qed.
 Lemma smpre_erase_output C p q b (L : Locations)
     (sepL : fseparate L (smpre_shadow.locations T))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_SMPRE_rom T) c) h :
-  dfst (Pr_code (code_link c (SMPRE_rom T C p q b)) (smpre_erase h)) =
+  dfst (Pr_code (code_link c (SMPRE_cached T C p q b)) (smpre_erase h)) =
   dfst (Pr_code (code_link c (smpre_shadow_game T C p q true b)) h).
 Proof.
 apply: distr_ext => a.

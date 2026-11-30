@@ -12,11 +12,11 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud smud_warm smpre smpre_shadow smpre_adaptive
+  oracle smud smud_warm smpre smpre_cached smpre_shadow smpre_adaptive
   completion completed_invariant completed_kernel.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation smud smpre smud_rom smpre_rom smpre_shadow GRing.Theory.
+Import PackageNotation smud smpre smud_rom smpre_rom smpre_cached smpre_shadow GRing.Theory.
 #[local] Open Scope package_scope.
 
 Section Warm.
@@ -24,11 +24,11 @@ Context (T : thf) (hPP : LosslessCode (th_dPP T)).
 
 Lemma smpre_warm_oracle C p q b (o : opsig) (x : src o) h :
   fhas (I_SMPRE_rom T) o ->
-  (\dlet_(s <- warm T h) completed_run (resolve (SMPRE_rom T C p q b) o x) s) =
-  lift_heap (warm T) (completed_run (resolve (SMPRE_rom T C p q b) o x) h).
+  (\dlet_(s <- warm T h) completed_run (resolve (SMPRE_cached T C p q b) o x) s) =
+  lift_heap (warm T) (completed_run (resolve (SMPRE_cached T C p q b) o x) h).
 Proof.
 move=> ho; fmap_invert ho.
-- rewrite /SMPRE_rom /resolve /= coerce_kleisliE.
+- rewrite /SMPRE_cached /resolve /= coerce_kleisliE.
   apply: completed_kernel_assert.
   apply: completed_kernel_get; first by apply: warm_get.
   move=> revealed s; apply: completed_kernel_assert.
@@ -49,13 +49,13 @@ move=> ho; fmap_invert ho.
          move=> tgts s5; apply: completed_kernel_put; first by apply: warm_put.
          by rewrite /= /lift_heap dlet_unit_ext dmarginE.
 - case: x.
-  rewrite /SMPRE_rom /resolve /= coerce_kleisliE.
+  rewrite /SMPRE_cached /resolve /= coerce_kleisliE.
   eapply completed_kernel_bind with (c0 := get_pp T) (c1 := get_pp T).
   + exact: warm_seed.
   + move=> pp s; apply: completed_kernel_put; first by apply: warm_put.
     by rewrite /= /lift_heap dlet_unit_ext dmarginE.
 - case: x => j m.
-  rewrite /SMPRE_rom /resolve /= coerce_kleisliE.
+  rewrite /SMPRE_cached /resolve /= coerce_kleisliE.
   apply: completed_kernel_get; first by apply: warm_get.
   move=> revealed s; apply: completed_kernel_assert.
   apply: completed_kernel_get; first by apply: warm_get.
@@ -72,12 +72,12 @@ move=> ho; fmap_invert ho.
       -- exact: warm_read.
       -- move=> z s4; by rewrite /= /lift_heap dlet_unit_ext dmarginE.
 - case: x => t m.
-  rewrite /SMPRE_rom /resolve /= coerce_kleisliE.
+  rewrite /SMPRE_cached /resolve /= coerce_kleisliE.
   apply: completed_kernel_assert.
   eapply completed_kernel_bind with (c0 := get_pp T) (c1 := get_pp T).
   + exact: warm_seed.
   + move=> pp s; exact: warm_read.
-- rewrite /SMPRE_rom /resolve /= coerce_kleisliE.
+- rewrite /SMPRE_cached /resolve /= coerce_kleisliE.
   eapply completed_kernel_bind with (c0 := rom_charge 4001 q) (c1 := rom_charge 4001 q).
   + exact: warm_charge.
   + move=> u s; exact: warm_read.
@@ -86,8 +86,8 @@ Qed.
 Lemma smpre_warm_adaptive C p q b (L : Locations)
     (sepL : fseparate L (smpre_shadow.locations T))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_SMPRE_rom T) c) h :
-  (\dlet_(s <- warm T h) completed_run (code_link c (SMPRE_rom T C p q b)) s) =
-  lift_heap (warm T) (completed_run (code_link c (SMPRE_rom T C p q b)) h).
+  (\dlet_(s <- warm T h) completed_run (code_link c (SMPRE_cached T C p q b)) s) =
+  lift_heap (warm T) (completed_run (code_link c (SMPRE_cached T C p q b)) h).
 Proof.
 have hloc l : fhas L l -> l.1 != (ud_pp_loc T).1.
 { move=> hl; apply: (smpre_adversary_location T L sepL l _ hl).
@@ -106,9 +106,9 @@ Qed.
 Lemma smpre_warm_code C p q b (L : Locations)
     (sepL : fseparate L (smpre_shadow.locations T))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_SMPRE_rom T) c) :
-  dfst (Pr_code (code_link c (SMPRE_rom T C p q b)) empty_heap) =
+  dfst (Pr_code (code_link c (SMPRE_cached T C p q b)) empty_heap) =
   \dlet_(pp <- Pr_fst (th_dPP T))
-    dfst (Pr_code (code_link c (SMPRE_rom T C p q b))
+    dfst (Pr_code (code_link c (SMPRE_cached T C p q b))
       (set_heap empty_heap (ud_pp_loc T) (Some pp))).
 Proof.
 have hd := smpre_warm_adaptive C p q b L sepL c vc empty_heap.

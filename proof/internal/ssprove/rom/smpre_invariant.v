@@ -13,11 +13,11 @@ From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
   oracle smud smud_shadow smud_shadow_state smud_shadow_coupling
-  smud_shadow_invariant smpre smpre_shadow smpre_state
+  smud_shadow_invariant smpre smpre_cached smpre_shadow smpre_state
   completion completed_invariant.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom smpre_shadow.
+Import PackageNotation smud smpre smud_rom smud_shadow smpre_rom smpre_cached smpre_shadow.
 #[local] Open Scope package_scope.
 
 Section Invariant.

@@ -13,10 +13,10 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud smud_shadow hidden_point smpre smpre_shadow smpre_state.
+  oracle smud smud_shadow hidden_point smpre smpre_cached smpre_shadow smpre_state.
 From mathcomp Require Import reals distr realsum.
 
-Import PackageNotation smud smpre smud_rom smpre_rom smpre_shadow.
+Import PackageNotation smud smpre smud_rom smpre_rom smpre_cached smpre_shadow.
 #[local] Open Scope package_scope.
 
 Section ImageState.
