@@ -134,4 +134,77 @@ have := hq x y he hc.
 by rewrite (negbTE hx).
 Qed.
 
+Lemma bad_insert_plant h (pl : plant T) :
+  bad T (set_heap h (plants_loc T) (pl :: get_heap h (plants_loc T))) =
+  ((plant_input T pl \in get_heap h (queries_loc T)) || bad T h)%B.
+Proof.
+rewrite /bad get_set_heap_eq get_set_heap_neq //=.
+transitivity (has (predU (pred1 (plant_input T pl))
+  (fun x => x \in [seq plant_input T p | p <- get_heap h (plants_loc T)]))
+  (get_heap h (queries_loc T))).
+- apply: eq_has => x.
+  by rewrite !inE.
+- by rewrite has_predU has_pred1.
+Qed.
+
+Lemma bad_insert_query h x :
+  bad T (set_heap h (queries_loc T) (x :: get_heap h (queries_loc T))) =
+  ((x \in [seq plant_input T p | p <- get_heap h (plants_loc T)]) || bad T h)%B.
+Proof. by rewrite /bad get_set_heap_eq get_set_heap_neq. Qed.
+
+Lemma shadow_inv_put C h (l : Location) (v : l) :
+  l.1 != (plants_loc T).1 -> l.1 != (queries_loc T).1 ->
+  l.1 != (ud_tws_loc T).1 -> l.1 != (map_loc T).1 ->
+  shadow_inv C h -> shadow_inv C (set_heap h l v).
+Proof.
+move=> hp hq ht hm.
+by rewrite /shadow_inv !get_set_heap_neq // eq_sym.
+Qed.
+
+Lemma shadow_inv_reserve C h t :
+  shadow_inv C h ->
+  shadow_inv C (set_heap h (ud_tws_loc T)
+    (rcons (get_heap h (ud_tws_loc T)) t)).
+Proof.
+move=> [hp hq].
+rewrite /shadow_inv get_set_heap_eq !get_set_heap_neq //.
+split => // pl hpl.
+have [ht hc] := hp pl hpl.
+split => //.
+by rewrite mem_rcons inE ht orbT.
+Qed.
+
+Lemma shadow_inv_plant C h (pl : plant T) :
+  shadow_inv C h -> pl.1.1.2 \in get_heap h (ud_tws_loc T) -> C pl.1.1.2 ->
+  shadow_inv C (set_heap h (plants_loc T) (pl :: get_heap h (plants_loc T))).
+Proof.
+move=> [hp hq] ht hc.
+rewrite /shadow_inv get_set_heap_eq !get_set_heap_neq //.
+split => // pl'.
+rewrite in_cons => /orP [/eqP ->|hpl]; first by split.
+exact: hp.
+Qed.
+
+Lemma shadow_inv_query C h x :
+  shadow_inv C h ->
+  shadow_inv C (set_heap h (queries_loc T) (x :: get_heap h (queries_loc T))).
+Proof.
+move=> [hp hq].
+rewrite /shadow_inv get_set_heap_eq !get_set_heap_neq //.
+split => // k y hy hc.
+by rewrite in_cons (hq k y hy hc) orbT.
+Qed.
+
+Lemma shadow_inv_map C h x y :
+  shadow_inv C h -> (C x.1.2 -> project_input T x \in get_heap h (queries_loc T)) ->
+  shadow_inv C (set_heap h (map_loc T) (setm (get_heap h (map_loc T)) x y)).
+Proof.
+move=> [hp hq] hx.
+rewrite /shadow_inv get_set_heap_eq !get_set_heap_neq //.
+split => // k v.
+rewrite setmE.
+case: (k =P x) => [->|hk]; first by move=> _; exact: hx.
+exact: hq.
+Qed.
+
 End State.
