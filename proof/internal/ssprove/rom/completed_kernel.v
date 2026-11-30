@@ -125,3 +125,46 @@ apply: eq_dlet => -[[x|] s].
   exact: hk.
 - by rewrite dlet_dmargin_ext /= dlet_unit_ext dmarginE.
 Qed.
+
+Lemma completed_kernel_assert (K : heap_kernel) (A : choice_type)
+    b (c : raw_code A) h :
+  (\dlet_(s <- K h) completed_run c s) = lift_heap K (completed_run c h) ->
+  (\dlet_(s <- K h) completed_run (#assert b ;; c) s) =
+    lift_heap K (completed_run (#assert b ;; c) h).
+Proof.
+move=> hc.
+under eq_dlet do rewrite completed_assert.
+rewrite completed_assert.
+case: b; first exact: hc.
+by rewrite /lift_heap dlet_unit_ext dmarginE.
+Qed.
+
+Lemma completed_kernel_get (K : heap_kernel) (l : Location)
+    {A : choiceType} (k : l -> raw_code A) h :
+  (forall s, s \in dinsupp (K h) -> get_heap s l = get_heap h l) ->
+  (forall x s, (\dlet_(s' <- K s) completed_run (k x) s') =
+    lift_heap K (completed_run (k x) s)) ->
+  (\dlet_(s <- K h) completed_run (x ← get l ;; k x) s) =
+    lift_heap K (completed_run (x ← get l ;; k x) h).
+Proof.
+move=> hg hk.
+cbn [completed_run].
+transitivity (\dlet_(s <- K h) completed_run (k (get_heap h l)) s).
+- apply: distr_ext => z.
+  apply: eq_in_dlet => // s hs z'.
+  by rewrite (hg s hs).
+- exact: hk.
+Qed.
+
+Lemma completed_kernel_put (K : heap_kernel) (l : Location) (v : l)
+    {A : choiceType} (c : raw_code A) h :
+  K (set_heap h l v) = dmargin (fun s => set_heap s l v) (K h) ->
+  (\dlet_(s <- K (set_heap h l v)) completed_run c s) =
+    lift_heap K (completed_run c (set_heap h l v)) ->
+  (\dlet_(s <- K h) completed_run (#put l := v ;; c) s) =
+    lift_heap K (completed_run (#put l := v ;; c) h).
+Proof.
+move=> hw hc.
+cbn [completed_run].
+by rewrite -(dlet_dmargin_ext (fun s => set_heap s l v)) -hw.
+Qed.
