@@ -50,3 +50,51 @@ Lemma itsr_averageZr (X : finType) (mu : {distr X / R}) c f :
 Proof.
 rewrite /itsr_average big_distrl; apply:eq_bigr=>x _; by rewrite mulrA.
 Qed.
+
+Lemma average_witness_cost p q (a : 'I_q) (B : {set 'I_q}) (W : {set 'I_10}) s :
+  a \notin B ->
+  itsr_average (itsr_tape_space p q) (itsr_tape_law p q)
+    (fun z => witness_cost p q z.1 z.2 a B W s) =
+  (p ^_ #|B|)%:R * inv_pow2 128 ^+ #|B| * inv_pow2 45 ^+ #|B| *
+    (inv_pow2 13 ^+ #|W| * Gamma (10 - #|W|) p).
+Proof.
+move=>ha; rewrite /witness_cost itsr_averageZr
+  (average_full_witness p q a B W s ha).
+rewrite [LHS]mulrC.
+have halg (r0 r1 r2 r3 : R) : r0 * (r1 * r2 * r3) = r0 * r1 * (r2 * r3)
+  by rewrite !mulrA.
+exact: halg.
+Qed.
+
+Lemma average_candidate_cost p q m (a : 'I_q) :
+  itsr_average (itsr_tape_space p q) (itsr_tape_law p q)
+    (fun z => candidate_cost p q z.1 z.2 m a) =
+  \sum_(B : {set 'I_q} | (a \notin B) && (#|B| == m))
+    (p ^_ m)%:R * inv_pow2 128 ^+ m * inv_pow2 45 ^+ m *
+      itsr_assignment_sum q p B.
+Proof.
+rewrite /candidate_cost itsr_average_sum.
+apply:eq_bigr=>B /andP[ha /eqP hB].
+rewrite -hB /itsr_assignment_sum itsr_average_sum big_distrr.
+apply:eq_bigr=>W hW.
+rewrite itsr_average_sum big_distrr.
+apply:eq_bigr=>s hs.
+exact: average_witness_cost.
+Qed.
+
+Lemma average_tape_cost p d :
+  itsr_average (itsr_tape_space p d.+1) (itsr_tape_law p d.+1)
+    (fun z => tape_cost p d.+1 z.1 z.2) =
+  d.+1%:R * Gamma 10 p + Pull d p.
+Proof.
+rewrite /tape_cost itsr_averageD.
+congr (_ + _).
+- rewrite itsr_average_sum.
+  under eq_bigr do rewrite average_baseline.
+  by rewrite sumr_const -mulr_natl card_ord.
+- rewrite -itsr_witness_sumE /itsr_witness_sum itsr_average_sum.
+  apply:eq_bigr=>m _.
+  rewrite itsr_average_sum.
+  apply:eq_bigr=>a _.
+  exact: average_candidate_cost.
+Qed.
