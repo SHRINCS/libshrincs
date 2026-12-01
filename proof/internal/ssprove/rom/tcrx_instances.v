@@ -15,7 +15,7 @@ From Shrincs.internal.ssprove.lib.toolkit Require Import
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.fxmss Require Import params.
 From Shrincs.internal.ssprove.rom Require Import
-  tcrx tcrx_security smtcr_instances.
+   tcrx_security smtcr_instances.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation tcrx_rom GRing.Theory Num.Theory.

@@ -127,7 +127,7 @@ case: eqP=> [->|hne] /=; first by [].
 by move=> ha; exact: hk.
 Qed.
 
-Local Opaque sample_seq.sample_seq.
+Local Opaque games.sample_seq.
 
 Lemma shrincs_fxmss_sample_keys_sized P as_ (B : choiceType) (pre : precond)
     (post : postcond B B) (k0 k1 : shrincs_fxmss_key_table -> raw_code B) :
@@ -143,7 +143,7 @@ elim: as_ k0 k1 => [|a as_ ih] k0 k1 hk.
   by move=> a; rewrite in_nil.
 - (* Sample this leaf and preserve the length condition for the tail. *)
   cbn [shrincs_fxmss_sample_keys].
-  rewrite !(bind_assoc (sample_seq.sample_seq (shrincs_fxmss_secret_dist P)
+  rewrite !(bind_assoc (games.sample_seq (shrincs_fxmss_secret_dist P)
     wots_c_chain_count)).
   eapply (@r_sample_seq_size (bytes 16) (shrincs_fxmss_secret_dist P) B)=> xs hx.
   rewrite !(bind_assoc (shrincs_fxmss_sample_keys P as_)).

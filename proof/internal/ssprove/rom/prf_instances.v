@@ -13,7 +13,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import
   probability byte_sampling reprogram_bytes.
 From Shrincs Require Import games schemes.
-From Shrincs.internal.ssprove.rom Require Import prf prf_security.
+From Shrincs.internal.ssprove.rom Require Import prf_security.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation prf_rom GRing.Theory Num.Theory.

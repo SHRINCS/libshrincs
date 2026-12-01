@@ -11,7 +11,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle prf prf_shadow smud_shadow.
+From Shrincs.internal.ssprove.rom Require Import oracle prf_shadow smud_shadow.
 
 Import PackageNotation games.prf prf_rom prf_shadow.
 #[local] Open Scope package_scope.

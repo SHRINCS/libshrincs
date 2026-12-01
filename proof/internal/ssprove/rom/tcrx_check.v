@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smtcr tcrx tcrx_orbit tcrx_table tcrx_transfer tcrx_reads
+  oracle smtcr tcrx_orbit tcrx_table tcrx_transfer tcrx_reads
   tcrx_reduction tcrx_coupling tcrx_state
   completion completed_invariant heap_erasure.
 From mathcomp Require Import reals distr realsum.
@@ -87,7 +87,7 @@ move/andP: he => [/andP[hc ho] hm].
 have horbit : orbit T partner t = orbit T partner t0.
 { apply/eqP; by rewrite (orbit_eq T partner partnerK). }
 cbn [code_link].
-rewrite bind_ret smtcr_rom.check_resolve /smtcr_rom.check_body.
+rewrite bind_ret smtcr_check_resolve /smtcr_rom.check_body.
 cbn [completed_run].
 rewrite transfer_rev hr completed_assert.
 cbn [completed_run].

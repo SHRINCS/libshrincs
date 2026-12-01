@@ -1377,3 +1377,796 @@ Definition AdvOf {T : thf} (G : bool -> nom_package)
   success_gap G (measure T B).
 
 End dspr.
+
+(* ------------------------------------------------------------------ *)
+(** ** Classical random-oracle hash experiments
+
+    The following games follow the concrete hash experiments above, in the
+    same order. Their own evaluations and HASH share a lazy random-function
+    table. HASH and evaluating CHECK calls share the enforced budget q;
+    outside-class EVAL remains free. Target caps p are unchanged. Each
+    experiment is a separate model, not a simultaneous composition of the
+    hash assumptions into the full-scheme security theorem. *)
+
+(** The lazy read preserves assigned values. A charge counts calls,
+    including table hits, and refuses after the shared cap is exhausted. *)
+Section Oracle.
+Context (X Y : choice_type) (id : nat) (dY : dist Y).
+
+Definition rom_map_loc := mkloc id (emptym : chMap X Y).
+
+Definition rom_read (x : X) : raw_code Y :=
+  table ← get rom_map_loc ;;
+  match getm table x with
+  | Some y => ret y
+  | None =>
+      y ← dY ;;
+      #put rom_map_loc := setm table x y ;;
+      ret y
+  end.
+
+#[export] Instance rom_read_valid (I : Interface) x :
+  ValidCode [fmap rom_map_loc] I (rom_read x).
+Proof.
+rewrite /rom_read.
+ssprove_valid.
+Qed.
+
+End Oracle.
+
+Definition rom_count_loc (id : nat) := mkloc id (0 : nat).
+
+(** Charge calls, including cache hits. Games invoke this before branching
+    on their bit, so exhausting the budget aborts both branches alike. *)
+Definition rom_charge (id q : nat) : raw_code 'unit :=
+  count ← get (rom_count_loc id) ;;
+  #assert (count < q)%nat ;;
+  #put (rom_count_loc id) := count.+1 ;;
+  ret tt.
+
+#[export] Instance rom_charge_valid (I : Interface) id q :
+  ValidCode [fmap rom_count_loc id] I (rom_charge id q).
+Proof.
+rewrite /rom_charge.
+ssprove_valid.
+Qed.
+
+(** Independent finite sampling and map filling are used to complete
+    the selected DSPR slice before testing the whole-function predicate. *)
+Section SampleSeq.
+
+Context {A : choice_type} (d : dist A).
+
+Fixpoint sample_seq (n : nat) : raw_code (chList A) :=
+  match n with
+  | 0 => ret [::]
+  | n'.+1 =>
+      x ← d ;;
+      xs ← sample_seq n' ;;
+      ret (x :: xs)
+  end.
+
+#[export] Instance sample_seq_valid (L : Locations) (I : Interface) (n : nat) :
+  ValidCode L I (sample_seq n).
+Proof.
+elim: n => [|n IH] /=.
+- apply valid_ret.
+- eapply valid_bind.
+  + eapply valid_scheme, prog_valid.
+  + move=> x; eapply valid_bind; [exact: IH | move=> xs; apply valid_ret].
+Qed.
+
+End SampleSeq.
+
+Section FillCode.
+
+Context {K D : choice_type} (d : dist D).
+
+Definition fill_code (js : seq K) (m0 : chMap K D) : raw_code (chMap K D) :=
+  ys ← sample_seq d (size js) ;;
+  ret (foldl (fun m kv => setm m kv.1 kv.2) m0 (zip js ys)).
+
+#[export] Instance fill_code_valid (L : Locations) (I : Interface)
+    (js : seq K) (m0 : chMap K D) : ValidCode L I (fill_code js m0).
+Proof.
+apply valid_bind.
+- exact: sample_seq_valid.
+- move=> ys; apply valid_ret.
+Qed.
+
+End FillCode.
+
+(** Random-oracle SM-TCR. Target selection, reservation, revelation and
+    the different-message win test follow SMTCR_game. HASH and evaluating
+    CHECK share q. CHECK charges once, reads the candidate and cached
+    target, then branches on the bit. Outside-class EVAL stays free. *)
+
+Module smtcr_rom.
+
+Import smtcr.
+
+Definition HASH : nat := 4102.
+
+Section Game.
+Context (T : thf) (C : th_T T -> bool) (p q : nat).
+
+Definition hash_input : choice_type := (th_PP T × th_T T) × th_M T.
+Definition map_loc := rom_map_loc hash_input (th_N T) 4100.
+Definition count_id : nat := 4101.
+Definition count_loc := rom_count_loc count_id.
+Definition locations := [fmap tcr_pp_loc T; tcr_tgts_loc T; tcr_tws_loc T;
+  tcr_rev_loc; map_loc; count_loc].
+
+Definition read_hash (x : hash_input) : raw_code (th_N T) :=
+  rom_read hash_input (th_N T) 4100 (th_dN T) x.
+
+Definition get_pp : raw_code (th_PP T) :=
+  ppo ← get (tcr_pp_loc T) ;;
+  match ppo with
+  | Some pp => ret pp
+  | None =>
+      pp ← th_dPP T ;;
+      #put (tcr_pp_loc T) := Some pp ;;
+      ret pp
+  end.
+
+Lemma read_hash_valid (I : Interface) x :
+  ValidCode locations I (read_hash x).
+Proof. rewrite /read_hash /rom_read /locations /map_loc; ssprove_valid. Qed.
+
+Lemma get_pp_valid (I : Interface) : ValidCode locations I get_pp.
+Proof. rewrite /get_pp /locations; ssprove_valid. Qed.
+
+Lemma charge_valid (I : Interface) : ValidCode locations I (rom_charge count_id q).
+Proof. rewrite /rom_charge /locations /count_loc; ssprove_valid. Qed.
+
+Definition I_SMTCR_rom := [interface
+  [ TQUERY ] : { th_T T × th_M T ~> th_N T };
+  [ GETPP ] : { 'unit ~> th_PP T };
+  [ CHECK ] : { 'nat × th_M T ~> 'bool };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T };
+  [ HASH ] : { hash_input ~> th_N T }
+].
+
+Definition query_body (t : th_T T) (m : th_M T) : raw_code (th_N T) :=
+  #assert (C t) ;;
+  revealed ← get tcr_rev_loc ;;
+  #assert ~~ revealed ;;
+  tws ← get (tcr_tws_loc T) ;;
+  #assert (size tws < p)%nat ;;
+  #assert (t \notin tws) ;;
+  tgts ← get (tcr_tgts_loc T) ;;
+  #put (tcr_tgts_loc T) := setm tgts (size tws) (t, m) ;;
+  #put (tcr_tws_loc T) := rcons tws t ;;
+  pp ← get_pp ;;
+  read_hash ((pp, t), m).
+
+Definition check_body (b : bool) (j : nat) (m : th_M T) : raw_code 'bool :=
+  revealed ← get tcr_rev_loc ;;
+  #assert revealed ;;
+  tgts ← get (tcr_tgts_loc T) ;;
+  match getm tgts j with
+  | None => ret false
+  | Some (t0, m0) =>
+      rom_charge count_id q ;;
+      pp ← get_pp ;;
+      y ← read_hash ((pp, t0), m) ;;
+      y0 ← read_hash ((pp, t0), m0) ;;
+      ret (if b then (m != m0) && (y == y0) else false)
+  end.
+
+Lemma query_body_valid (I : Interface) t m :
+  ValidCode locations I (query_body t m).
+Proof.
+rewrite /query_body.
+ssprove_valid.
+- exact: get_pp_valid.
+- exact: read_hash_valid.
+Qed.
+
+Lemma check_body_valid (I : Interface) b j m :
+  ValidCode locations I (check_body b j m).
+Proof.
+rewrite /check_body.
+ssprove_valid.
+- exact: charge_valid.
+- exact: get_pp_valid.
+- exact: read_hash_valid.
+- exact: read_hash_valid.
+Qed.
+
+(* The helper validity lemmas are deliberately not typeclass instances:
+   eager package inference searches through the opaque lazy-table code.
+   Refine the package first, then discharge validity explicitly below. *)
+Definition SMTCR_rom (b : bool) : game I_SMTCR_rom.
+Proof.
+notypeclasses refine [package locations;
+  [ TQUERY ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+    #assert (C t) ;;
+    revealed ← get tcr_rev_loc ;;
+    #assert ~~ revealed ;;
+    tws ← get (tcr_tws_loc T) ;;
+    #assert (size tws < p)%nat ;;
+    #assert (t \notin tws) ;;
+    tgts ← get (tcr_tgts_loc T) ;;
+    #put (tcr_tgts_loc T) := setm tgts (size tws) (t, m) ;;
+    #put (tcr_tws_loc T) := rcons tws t ;;
+    pp ← get_pp ;;
+    read_hash ((pp, t), m)
+  };
+  [ GETPP ] : { 'unit ~> th_PP T } (_) {
+    pp ← get_pp ;;
+    #put tcr_rev_loc := true ;;
+    ret pp
+  };
+  [ CHECK ] : { 'nat × th_M T ~> 'bool } '(j, m) {
+    revealed ← get tcr_rev_loc ;;
+    #assert revealed ;;
+    tgts ← get (tcr_tgts_loc T) ;;
+    match getm tgts j with
+    | None => ret false
+    | Some (t0, m0) =>
+        rom_charge count_id q ;;
+        pp ← get_pp ;;
+        y ← read_hash ((pp, t0), m) ;;
+        y0 ← read_hash ((pp, t0), m0) ;;
+        ret (if b then (m != m0) && (y == y0) else false)
+    end
+  };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+    #assert ~~ (C t) ;;
+    pp ← get_pp ;;
+    read_hash ((pp, t), m)
+  };
+  [ HASH ] : { hash_input ~> th_N T } (x) {
+    rom_charge count_id q ;;
+    read_hash x
+  }
+].
+ssprove_valid.
+all: first [exact: query_body_valid | exact: check_body_valid |
+  exact: get_pp_valid | exact: read_hash_valid | exact: charge_valid].
+Defined.
+
+End Game.
+End smtcr_rom.
+
+(** Random-oracle SM-PRE follows SMPRE_game's message commitment order
+    and pre_* state. Every evaluation shares the lazy table. An evaluating
+    PCHECK charges once, reads the candidate and recorded message, then
+    branches on the bit. Outside-class EVAL stays free. *)
+
+Module smpre_rom.
+
+Import smpre.
+Definition HASH : nat := 4302.
+Definition pre_map_id : nat := 4310.
+Definition pre_count_id : nat := 4311.
+
+Section Game.
+Context (T : thf) (C : th_T T -> bool) (p q : nat).
+
+Definition pre_map_loc := rom_map_loc ((th_PP T × th_T T) × th_M T) (th_N T) pre_map_id.
+Definition pre_count_loc := rom_count_loc pre_count_id.
+Definition locations :=
+  [fmap pre_pp_loc T; pre_tgts_loc T; pre_tws_loc T; pre_rev_loc;
+    pre_map_loc; pre_count_loc].
+
+Definition pre_read (x : ((th_PP T × th_T T) × th_M T)) : raw_code (th_N T) :=
+  rom_read ((th_PP T × th_T T) × th_M T) (th_N T) pre_map_id (th_dN T) x.
+Definition pre_charge : raw_code unit := rom_charge pre_count_id q.
+Definition pre_get_pp : raw_code (th_PP T) :=
+  ppo ← get (pre_pp_loc T) ;;
+  match ppo with
+  | Some pp => ret pp
+  | None => pp ← th_dPP T ;; #put (pre_pp_loc T) := Some pp ;; ret pp
+  end.
+
+#[export] Instance pre_read_valid (I : Interface) x : ValidCode locations I (pre_read x).
+Proof. rewrite /pre_read /rom_read /locations /pre_map_loc; ssprove_valid. Qed.
+#[export] Instance pre_seed_valid (I : Interface) : ValidCode locations I pre_get_pp.
+Proof. rewrite /pre_get_pp /locations; ssprove_valid. Qed.
+#[export] Instance pre_charge_valid (I : Interface) : ValidCode locations I pre_charge.
+Proof. rewrite /pre_charge /rom_charge /locations /pre_count_loc; ssprove_valid. Qed.
+
+Definition I_SMPRE_rom := [interface
+  [ PQUERY ] : { th_T T ~> th_N T };
+  [ PGETPP ] : { 'unit ~> th_PP T };
+  [ PCHECK ] : { 'nat × th_M T ~> 'bool };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T };
+  [ HASH ] : { ((th_PP T × th_T T) × th_M T) ~> th_N T }
+].
+
+(* Explicit validity keeps typeclass search bounded through the five
+   oracles and the dependent target-lookup branches. *)
+Definition SMPRE_rom (b : bool) : game I_SMPRE_rom.
+Proof.
+notypeclasses refine [package locations;
+  [ PQUERY ] : { th_T T ~> th_N T } (t) {
+    #assert (C t) ;;
+    revealed ← get pre_rev_loc ;;
+    #assert ~~ revealed ;;
+    tws ← get (pre_tws_loc T) ;;
+    #assert (size tws < p)%nat ;;
+    #assert (t \notin tws) ;;
+    x ← th_dM T ;;
+    tgts ← get (pre_tgts_loc T) ;;
+    #put (pre_tgts_loc T) := setm tgts (size tws) (t, x) ;;
+    #put (pre_tws_loc T) := rcons tws t ;;
+    pp ← pre_get_pp ;;
+    pre_read ((pp, t), x)
+  };
+  [ PGETPP ] : { 'unit ~> th_PP T } (_) {
+    pp ← pre_get_pp ;;
+    #put pre_rev_loc := true ;;
+    ret pp
+  };
+  [ PCHECK ] : { 'nat × th_M T ~> 'bool } '(j, m) {
+    revealed ← get pre_rev_loc ;;
+    #assert revealed ;;
+    tgts ← get (pre_tgts_loc T) ;;
+    match getm tgts j with
+    | Some (t0, x0) =>
+        pp ← pre_get_pp ;;
+        pre_charge ;;
+        y ← pre_read ((pp, t0), m) ;;
+        y0 ← pre_read ((pp, t0), x0) ;;
+        ret (if b then y == y0 else false)
+    | None => ret false
+    end
+  };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+    #assert ~~ C t ;;
+    pp ← pre_get_pp ;;
+    pre_read ((pp, t), m)
+  };
+  [ HASH ] : { ((th_PP T × th_T T) × th_M T) ~> th_N T } (x) {
+    pre_charge ;; pre_read x
+  }
+].
+ssprove_valid.
+all: first [exact: pre_read_valid | exact: pre_seed_valid | exact: pre_charge_valid].
+Defined.
+
+End Game.
+End smpre_rom.
+
+(** Random-oracle SM-UD replaces th_eval in SMUD_game by the shared
+    lazy table. HASH accepts an explicit public seed and charges q. The
+    cap p, distinct-tweak reservation and revelation rule are unchanged;
+    outside-class EVAL stays free. *)
+
+Module smud_rom.
+
+Import smud.
+
+Definition HASH : nat := 4002.
+
+Section Game.
+Context (T : thf) (target_class : th_T T -> bool) (p q : nat).
+
+Definition hash_input : choice_type := (th_PP T × th_T T) × th_M T.
+Definition map_loc := rom_map_loc hash_input (th_N T) 4000.
+Definition count_loc := rom_count_loc 4001.
+Definition locations :=
+  [fmap ud_pp_loc T; ud_tws_loc T; ud_rev_loc; map_loc; count_loc].
+
+Definition read_hash (x : hash_input) : raw_code (th_N T) :=
+  rom_read hash_input (th_N T) 4000 (th_dN T) x.
+
+Definition get_pp : raw_code (th_PP T) :=
+  ppo ← get (ud_pp_loc T) ;;
+  match ppo with
+  | Some pp => ret pp
+  | None =>
+      pp ← th_dPP T ;;
+      #put (ud_pp_loc T) := Some pp ;;
+      ret pp
+  end.
+
+#[export] Instance read_hash_valid (I : Interface) x :
+  ValidCode locations I (read_hash x).
+Proof.
+rewrite /read_hash /rom_read /locations /map_loc.
+ssprove_valid.
+Qed.
+
+#[export] Instance get_pp_valid (I : Interface) :
+  ValidCode locations I get_pp.
+Proof.
+rewrite /get_pp /locations.
+ssprove_valid.
+Qed.
+
+#[export] Instance charge_valid (I : Interface) :
+  ValidCode locations I (rom_charge 4001 q).
+Proof.
+rewrite /rom_charge /locations /count_loc.
+ssprove_valid.
+Qed.
+
+Definition I_SMUD_rom := [interface
+  [ UQUERY ] : { th_T T ~> th_N T };
+  [ UGETPP ] : { 'unit ~> th_PP T };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T };
+  [ HASH ] : { hash_input ~> th_N T }
+].
+
+Definition SMUD_rom (b : bool) : game I_SMUD_rom :=
+  [package locations;
+    [ UQUERY ] : { th_T T ~> th_N T } (t) {
+      #assert (target_class t) ;;
+      revealed ← get ud_rev_loc ;;
+      #assert ~~ revealed ;;
+      tws ← get (ud_tws_loc T) ;;
+      #assert (size tws < p)%nat ;;
+      #assert (t \notin tws) ;;
+      #put (ud_tws_loc T) := rcons tws t ;;
+      if b then
+        pp ← get_pp ;;
+        x ← th_dM T ;;
+        read_hash ((pp, t), x)
+      else
+        y ← th_dN T ;;
+        ret y
+    };
+    [ UGETPP ] : { 'unit ~> th_PP T } (_) {
+      pp ← get_pp ;;
+      #put ud_rev_loc := true ;;
+      ret pp
+    };
+    [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+      #assert ~~ (target_class t) ;;
+      pp ← get_pp ;;
+      read_hash ((pp, t), m)
+    };
+    [ HASH ] : { hash_input ~> th_N T } (x) {
+      rom_charge 4001 q ;;
+      read_hash x
+    }
+  ].
+
+End Game.
+End smud_rom.
+
+(** Random-oracle PRF replaces real evaluations by a lazy table indexed
+    by key and message. HASH reads it at an explicit key and charges q.
+    FQUERY retains its distinct-message rule and cap p. Only the real
+    branch samples the hidden key; protocol guards precede the bit. *)
+
+Module prf_rom.
+
+Import prf.
+
+Definition HASH : nat := 4102.
+
+Section Game.
+Context (F : khf).
+
+Definition hash_input : choice_type := kh_K F × kh_M F.
+Definition map_loc := rom_map_loc hash_input (kh_N F) 4100.
+Definition count_loc := rom_count_loc 4101.
+Definition locations :=
+  [fmap prf_k_loc F; prf_qs_loc F; map_loc; count_loc].
+
+Definition read_hash (x : hash_input) : raw_code (kh_N F) :=
+  rom_read hash_input (kh_N F) 4100 (kh_dN F) x.
+
+Definition get_key : raw_code (kh_K F) :=
+  ko ← get (prf_k_loc F) ;;
+  match ko with
+  | Some k => ret k
+  | None =>
+      k ← kh_dK F ;;
+      #put (prf_k_loc F) := Some k ;;
+      ret k
+  end.
+
+#[export] Instance read_hash_valid (I : Interface) x :
+  ValidCode locations I (read_hash x).
+Proof. rewrite /read_hash /rom_read /locations /map_loc; ssprove_valid. Qed.
+
+#[export] Instance get_key_valid (I : Interface) :
+  ValidCode locations I get_key.
+Proof. rewrite /get_key /locations; ssprove_valid. Qed.
+
+#[export] Instance charge_valid (I : Interface) q :
+  ValidCode locations I (rom_charge 4101 q).
+Proof. rewrite /rom_charge /locations /count_loc; ssprove_valid. Qed.
+
+Definition I_PRF_rom := [interface
+  [ FQUERY ] : { kh_M F ~> kh_N F };
+  [ HASH ] : { hash_input ~> kh_N F }
+].
+
+Definition PRF_rom (p q : nat) (b : bool) : game I_PRF_rom :=
+  [package locations;
+    [ FQUERY ] : { kh_M F ~> kh_N F } (m) {
+      ms ← get (prf_qs_loc F) ;;
+      #assert (size ms < p)%nat ;;
+      #assert (m \notin ms) ;;
+      #put (prf_qs_loc F) := rcons ms m ;;
+      if b then
+        k ← get_key ;;
+        read_hash (k, m)
+      else
+        y ← kh_dN F ;;
+        ret y
+    };
+    [ HASH ] : { hash_input ~> kh_N F } (x) {
+      rom_charge 4101 q ;;
+      read_hash x
+    }
+  ].
+
+End Game.
+End prf_rom.
+
+(** Random-oracle TCRX preserves partner-orbit reservation, cap p and
+    the win test of TCRX_game. XCHECK evaluates only after its class, orbit
+    and different-message tests pass. It charges one candidate evaluation,
+    reads the cached target and then branches on the bit. HASH shares q;
+    outside-class EVAL stays free. *)
+
+Module tcrx_rom.
+
+Import tcrx.
+
+Definition HASH : nat := 4302.
+Definition map_id : nat := 4300.
+Definition count_id : nat := 4301.
+
+Section Game.
+Context (T : thf) (C : th_T T -> bool)
+  (partner : th_T T -> th_T T) (p q : nat).
+
+Definition hash_input : choice_type := (th_PP T × th_T T) × th_M T.
+Definition map_loc := rom_map_loc hash_input (th_N T) map_id.
+Definition count_loc := rom_count_loc count_id.
+Definition locations := [fmap tcrx_pp_loc T; tcrx_tgts_loc T;
+  tcrx_tws_loc T; tcrx_rev_loc; map_loc; count_loc].
+
+Definition read_hash (x : hash_input) : raw_code (th_N T) :=
+  rom_read hash_input (th_N T) map_id (th_dN T) x.
+
+Definition get_pp : raw_code (th_PP T) :=
+  ppo ← get (tcrx_pp_loc T) ;;
+  match ppo with
+  | Some pp => ret pp
+  | None =>
+      pp ← th_dPP T ;;
+      #put (tcrx_pp_loc T) := Some pp ;;
+      ret pp
+  end.
+
+Lemma read_hash_valid (I : Interface) x :
+  ValidCode locations I (read_hash x).
+Proof. rewrite /read_hash /rom_read /locations /map_loc; ssprove_valid. Qed.
+
+Lemma get_pp_valid (I : Interface) : ValidCode locations I get_pp.
+Proof. rewrite /get_pp /locations; ssprove_valid. Qed.
+
+Lemma charge_valid (I : Interface) :
+  ValidCode locations I (rom_charge count_id q).
+Proof. rewrite /rom_charge /locations /count_loc; ssprove_valid. Qed.
+
+Definition I_TCRX_rom := [interface
+  [ XQUERY ] : { th_T T × th_M T ~> th_N T };
+  [ XGETPP ] : { 'unit ~> th_PP T };
+  [ XCHECK ] : { 'nat × (th_T T × th_M T) ~> 'bool };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T };
+  [ HASH ] : { hash_input ~> th_N T }
+].
+
+(* As in SMTCR_rom, explicit validity avoids typeclass search through
+   opaque lazy-table helpers. *)
+Definition TCRX_rom (b : bool) : game I_TCRX_rom.
+Proof.
+notypeclasses refine [package locations;
+  [ XQUERY ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+    #assert (C t) ;;
+    revealed ← get tcrx_rev_loc ;;
+    #assert ~~ revealed ;;
+    tws ← get (tcrx_tws_loc T) ;;
+    #assert (size tws < p)%nat ;;
+    #assert (t \notin tws) ;;
+    #assert (partner t \notin tws) ;;
+    tgts ← get (tcrx_tgts_loc T) ;;
+    #put (tcrx_tgts_loc T) := setm tgts (size tws) (t, m) ;;
+    #put (tcrx_tws_loc T) := rcons tws t ;;
+    pp ← get_pp ;;
+    read_hash ((pp, t), m)
+  };
+  [ XGETPP ] : { 'unit ~> th_PP T } (_) {
+    pp ← get_pp ;;
+    #put tcrx_rev_loc := true ;;
+    ret pp
+  };
+  [ XCHECK ] : { 'nat × (th_T T × th_M T) ~> 'bool } '(j, (t, m)) {
+    revealed ← get tcrx_rev_loc ;;
+    #assert revealed ;;
+    pp ← getSome (tcrx_pp_loc T) ;;
+    tgts ← get (tcrx_tgts_loc T) ;;
+    match getm tgts j with
+    | None => ret false
+    | Some (t0, m0) =>
+        if C t && ((t == t0) || (t == partner t0)) && (m != m0) then
+          rom_charge count_id q ;;
+          y ← read_hash ((pp, t), m) ;;
+          y0 ← read_hash ((pp, t0), m0) ;;
+          ret (if b then y == y0 else false)
+        else ret false
+    end
+  };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+    #assert ~~ (C t) ;;
+    pp ← get_pp ;;
+    read_hash ((pp, t), m)
+  };
+  [ HASH ] : { hash_input ~> th_N T } (x) {
+    rom_charge count_id q ;;
+    read_hash x
+  }
+].
+ssprove_valid.
+all: first [exact: get_pp_valid | exact: read_hash_valid | exact: charge_valid].
+Defined.
+
+End Game.
+End tcrx_rom.
+
+(** Random-oracle DSPR preserves DSPR_game's reservation, reveal and
+    single terminal-check protocol. DQUERY, outside-class EVAL and HASH
+    share one table. HASH and an evaluating DCHECK share q, charged before
+    the bit. DCHECK fills every missing input of the selected finite node
+    slice, retaining assigned values, before testing second-preimage
+    existence over the whole function. The fill is internal to one check. *)
+
+Module dspr_rom.
+Definition map_id : nat := 4400.
+Definition count_id : nat := 4401.
+Definition HASH : nat := 4402.
+
+Section Game.
+Context (T : thf) (encode : dspr.node -> th_M T)
+  (C : th_T T -> bool) (p q : nat).
+
+Definition hash_input := (th_PP T × th_T T) × th_M T.
+Definition map_loc := rom_map_loc hash_input (th_N T) map_id.
+Definition count_loc := rom_count_loc count_id.
+Definition locations := unionm (dspr.locations T) [fmap map_loc; count_loc].
+Definition read_hash := rom_read hash_input (th_N T) map_id (th_dN T).
+Definition charge := rom_charge count_id q.
+
+Definition slice_keys (pp : th_PP T) (t : th_T T) : {fset hash_input} :=
+  fset [seq ((pp,t),encode z) | z <- enum dspr.finite_node].
+Definition missing_keys pp t (tab : chMap hash_input (th_N T)) :=
+  [seq z <- slice_keys pp t | z \notin domm tab].
+Definition complete_slice pp t : raw_code 'unit :=
+  tab ← get map_loc ;;
+  tab' ← fill_code (th_dN T) (missing_keys pp t tab) tab ;;
+  #put map_loc := tab' ;;
+  ret tt.
+Definition table_second_preimage (tab : chMap hash_input (th_N T)) pp t (x : dspr.node) :=
+  @dspr.second_preimage dspr.finite_node _
+    (fun z => getm tab ((pp,t),encode z)) x.
+Definition has_second_preimage pp t x : raw_code 'bool :=
+  complete_slice pp t ;;
+  tab ← get map_loc ;;
+  ret (table_second_preimage tab pp t x).
+
+#[export] Instance read_hash_valid (I : Interface) x : ValidCode locations I (read_hash x).
+Proof. rewrite /read_hash /rom_read /locations /map_loc; ssprove_valid. Qed.
+#[export] Instance seed_valid (I : Interface) : ValidCode locations I (dspr.get_pp T).
+Proof. rewrite /dspr.get_pp /locations /dspr.locations; ssprove_valid. Qed.
+#[export] Instance charge_valid (I : Interface) : ValidCode locations I charge.
+Proof. rewrite /charge /rom_charge /locations /count_loc; ssprove_valid. Qed.
+#[export] Instance complete_valid (I : Interface) pp t :
+  ValidCode locations I (complete_slice pp t).
+Proof.
+rewrite /complete_slice /locations; ssprove_valid.
+exact: fill_code_valid.
+Qed.
+#[export] Instance second_preimage_valid (I : Interface) pp t x :
+  ValidCode locations I (has_second_preimage pp t x).
+Proof.
+rewrite /has_second_preimage.
+eapply valid_bind; first exact: complete_valid.
+move=> []; rewrite /locations; ssprove_valid.
+Qed.
+
+Definition check_body (b : bool) (candidate : nat * bool) : raw_code 'bool :=
+  done ← get dspr.done_loc ;; #assert ~~ done ;;
+  revealed ← get dspr.revealed_loc ;; #assert revealed ;;
+  pp ← getSome (dspr.pp_loc T) ;;
+  targets ← get (dspr.targets_loc T) ;;
+  #put dspr.done_loc := true ;;
+  match getm targets candidate.1 with
+  | None => ret false
+  | Some (t,x) =>
+      charge ;;
+      sp ← has_second_preimage pp t x ;;
+      ret (if b then sp == candidate.2 else sp)
+  end.
+
+#[export] Instance check_valid (I : Interface) b candidate :
+  ValidCode locations I (check_body b candidate).
+Proof.
+rewrite /check_body /locations /dspr.locations; ssprove_valid.
+all: first [exact: charge_valid | exact: second_preimage_valid].
+Qed.
+
+Definition I_DSPR_prefix := [interface
+  [ dspr.DQUERY ] : { th_T T × dspr.node ~> th_N T };
+  [ dspr.DGETPP ] : { 'unit ~> th_PP T };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T };
+  [ HASH ] : { hash_input ~> th_N T }
+].
+Definition I_DSPR := [interface
+  [ dspr.DQUERY ] : { th_T T × dspr.node ~> th_N T };
+  [ dspr.DGETPP ] : { 'unit ~> th_PP T };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T };
+  [ HASH ] : { hash_input ~> th_N T };
+  [ dspr.DCHECK ] : { 'nat × 'bool ~> 'bool }
+].
+
+(* Explicit validity avoids typeclass search through the finite slice
+   completion and dependent target-lookup branches. *)
+Definition DSPR_rom (b : bool) : game I_DSPR.
+Proof.
+notypeclasses refine [package locations;
+  [ dspr.DQUERY ] : { th_T T × dspr.node ~> th_N T } '(t,x) {
+    done ← get dspr.done_loc ;; #assert ~~ done ;;
+    #assert C t ;;
+    revealed ← get dspr.revealed_loc ;; #assert ~~ revealed ;;
+    tweaks ← get (dspr.tweaks_loc T) ;;
+    #assert (size tweaks < p)%nat ;; #assert t \notin tweaks ;;
+    targets ← get (dspr.targets_loc T) ;;
+    #put (dspr.targets_loc T) := setm targets (size tweaks) (t,x) ;;
+    #put (dspr.tweaks_loc T) := rcons tweaks t ;;
+    pp ← dspr.get_pp T ;;
+    read_hash ((pp,t),encode x)
+  };
+  [ dspr.DGETPP ] : { 'unit ~> th_PP T } (_) {
+    done ← get dspr.done_loc ;; #assert ~~ done ;;
+    pp ← dspr.get_pp T ;; #put dspr.revealed_loc := true ;; ret pp
+  };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t,m) {
+    done ← get dspr.done_loc ;; #assert ~~ done ;;
+    #assert ~~ C t ;;
+    pp ← dspr.get_pp T ;; read_hash ((pp,t),m)
+  };
+  [ HASH ] : { hash_input ~> th_N T } (z) {
+    done ← get dspr.done_loc ;; #assert ~~ done ;;
+    charge ;; read_hash z
+  };
+  [ dspr.DCHECK ] : { 'nat × 'bool ~> 'bool } (candidate) {
+    check_body b candidate
+  }
+].
+ssprove_valid.
+all: first [exact: seed_valid | exact: read_hash_valid | exact: charge_valid | exact: check_valid | rewrite /locations /dspr.locations; fmap_solve].
+Defined.
+
+(* Refine first so interface injection is discharged explicitly. *)
+Definition measure (B : package I_DSPR_prefix dspr.candidate_export) : package I_DSPR A_export.
+Proof.
+notypeclasses refine [package (loc B);
+  [ RUN.1 ] : { 'unit ~> 'bool } (_) {
+    candidate ← resolve B (mkopsig dspr.DRUN 'unit ('nat × 'bool)) tt ;;
+    opr (mkopsig dspr.DCHECK ('nat × 'bool) 'bool) candidate (fun b => ret b)
+  }
+].
+ssprove_valid.
+eapply valid_injectMap; last eapply valid_resolve; try exact: pack_valid.
+- rewrite /I_DSPR /I_DSPR_prefix; fmap_solve.
+- by fmap_solve.
+Defined.
+
+End Game.
+
+Definition AdvOf {T : thf} (G : bool -> nom_package)
+    (B : package (I_DSPR_prefix T) dspr.candidate_export) : Axioms.R :=
+  dspr.success_gap G (measure T B).
+
+End dspr_rom.

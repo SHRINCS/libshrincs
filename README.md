@@ -11,6 +11,8 @@ The statements and composition proofs in [proof/theorem.v](proof/theorem.v) conn
 
 `shrincs_full_correct_and_secure` in [proof/theorem.v](proof/theorem.v) proves functional correctness of the full SHRINCS specification: key generation succeeds on legal structures, and signatures returned by either signing path verify for every supplied optional randomizer. It also bounds the classical-ROM EU-CMA advantage against both signing paths by explicit reductions against the hash games, two shared PRF terms, a DSPR term and digest-collision and reprogramming terms.
 
+Six further statements in [proof/theorem.v](proof/theorem.v) bound separate classical random-oracle versions of the hash experiments: SM-UD, SM-TCR, TCRX and each independent PRF have advantage at most `q / 2^128`; SM-PRE has at most `2q / 2^128`; the one-sided FORS DSPR advantage has at most `2(q-1) / 2^128`, with natural subtraction. The games enforce one shared budget `q` for `HASH` and evaluating `CHECK` calls; outside-class `EVAL` is free. The bounds hold for every target cap. These primitive bounds are separate from the full-scheme reduction above, whose only modeled random oracle is `H_msg_sf`.
+
 [proof/spec.v](proof/spec.v) transcribes the full SHRINCS scheme from the shrincs-bip Python reference at commit `4fe68e3`: WOTS+C, stateful FXMSS, the stateless SLH path and full key generation, signing and verification. The C tests and kernel specification checks read the same reference vectors. [proof/contracts.v](proof/contracts.v) states the C contracts, [proof/games.v](proof/games.v) defines the security experiments and [proof/schemes.v](proof/schemes.v) instantiates them at the specification. These files and the SHA definition import no internal proof modules.
 
 The adversary commits a message before key generation. Successful signing returns the public key and signature. Failed signing aborts the experiment. Later forgery queries succeed only for a valid signature on a different message. This is the experiment proved here. The theorem makes no equivalence claim about another security notion or about the full FXMSS construction.
@@ -30,7 +32,7 @@ dune build @check                # source checks, sanitizers, compilers and proo
 
 The build uses three Dune files under one `dune-project`. The root [dune](dune) builds the C library per compiler configuration, [test/dune](test/dune) builds and runs the tests, and [proof/dune](proof/dune) extracts the Clight programs, compiles the proofs and runs the audit. Objects live under `_build/default`. Touching a source or restoring its contents before the next build leaves its compiled objects unchanged. A changed comment can rebuild importers because Rocq records source positions in its objects.
 
-`dune build @proof/audit` checks source registration, proof gaps, declared assumptions, both public statement pins, their assumption cones, the public import boundary and the protocol-abort guard pins. Its trust surface report is `_build/default/proof/audit-report.txt`. The project declares no assumption. The cone holds only principles inherited from the proof libraries, recorded in [proof/audit/allowed.txt](proof/audit/allowed.txt). `dune build @proof/audit-test` runs the audit regressions and is included in `dune test` and `dune build @check`.
+`dune build @proof/audit` checks source registration, proof gaps, declared assumptions, all public statement pins, their assumption cones, the public import boundary and the protocol-abort guard pins. Its trust surface report is `_build/default/proof/audit-report.txt`. The project declares no assumption. The cone holds only principles inherited from the proof libraries, recorded in [proof/audit/allowed.txt](proof/audit/allowed.txt). `dune build @proof/audit-test` runs the audit regressions and is included in `dune test` and `dune build @check`.
 
 To regenerate the reference vectors, run `python3 test/spec/gen_vectors.py --shrincs-bip ../shrincs-bip -o test/spec/vectors/wots_c.kat`. The generated case count must match the static target list in `test/dune`.
 
@@ -46,12 +48,13 @@ test/spec/               reference generator and kernel specification checks
 proof/spec.v             the literal full-SHRINCS specification
 proof/sha256.v           the FIPS 180-4 definition and word codecs
 proof/contracts.v        the public C contracts and shared CompSpecs
-proof/games.v            the security experiments
+proof/games.v            concrete and random-oracle security experiments
 proof/schemes.v          the hash instances and the concrete scheme
 proof/theorem.v          the public statements and composition proofs
 proof/internal/common/   shared word bounds
 proof/internal/vst/      functional correctness of the C
-proof/internal/ssprove/  one-time security of the scheme
+proof/internal/ssprove/  scheme correctness and security reductions
+proof/internal/ssprove/rom/  random-oracle bounds for the hash experiments
 proof/audit/             theorem and guard pins, source gates and assumption allowlist
 proof/STYLE.md           the proof style guide
 ```

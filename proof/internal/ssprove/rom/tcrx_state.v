@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle tcrx completion completed_invariant.
+  oracle completion completed_invariant.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation games.tcrx tcrx_rom.

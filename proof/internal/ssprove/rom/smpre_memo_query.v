@@ -11,7 +11,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude toolkit.relational_rules.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle smud smpre smpre_cached.
+From Shrincs.internal.ssprove.rom Require Import oracle smpre_cached.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation.

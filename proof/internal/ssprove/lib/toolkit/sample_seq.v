@@ -13,34 +13,11 @@
     Micro-test at the end of the file (see proof/STYLE.md). *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
+From Shrincs Require Export games.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.
 
-Section SampleSeq.
-
-Context {A : choice_type} (d : dist A).
-
-Fixpoint sample_seq (n : nat) : raw_code (chList A) :=
-  match n with
-  | 0 => ret [::]
-  | n'.+1 =>
-      x ← d ;;
-      xs ← sample_seq n' ;;
-      ret (x :: xs)
-  end.
-
-#[export] Instance sample_seq_valid (L : Locations) (I : Interface) (n : nat) :
-  ValidCode L I (sample_seq n).
-Proof.
-elim: n => [|n IH] /=.
-- apply valid_ret.
-- eapply valid_bind.
-  + eapply valid_scheme, prog_valid.
-  + move=> x; eapply valid_bind; [exact: IH | move=> xs; apply valid_ret].
-Qed.
-
-End SampleSeq.
 
 (* Micro-test: a package using sample_seq validates. *)
 Module SampleSeqTest.

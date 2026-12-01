@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud smud_shadow smud_shadow_state smpre smpre_cached smpre_shadow smpre_state
+  oracle smud_shadow smud_shadow_state smpre_cached smpre_shadow smpre_state
   smpre_invariant smpre_coupling completion completed_invariant completed_coupling.
 From mathcomp Require Import reals distr realsum.
 

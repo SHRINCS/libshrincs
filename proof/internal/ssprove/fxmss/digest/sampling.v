@@ -33,6 +33,7 @@ elim: as_ => [|a rest ih] //= /andP[ha hu].
 rewrite (fill_fresh_cons _ _ _ ha) !Pr_fst_bind.
 apply: eq_dlet => md.
 rewrite Pr_fst_bind (ih hu).
+rewrite /fill_code Pr_fst_bind.
 apply: eq_dlet => sd.
 exact: Pr_fst_ret.
 Qed.
@@ -113,6 +114,7 @@ have hb := fill_bad_finite_le (256 ^ 32)%nat (byte_card_positive 32)
     emptym he.
 rewrite !Pr_fst_bind byte_card_bits in hb *.
 rewrite (digest_sample_fill _ _ (shrincs_fxmss_prf_schedule_uniq sp)).
+rewrite /fill_code Pr_fst_bind.
 apply: le_trans hb _.
 apply: ler_wpM2r; first by rewrite invr_ge0 ler0n.
 apply: ler_wpM2r; first by rewrite ler0n.

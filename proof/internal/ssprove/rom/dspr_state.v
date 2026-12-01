@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude toolkit.probability toolkit.reprogram_sep.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle dspr dspr_fill smud_invariant.
+From Shrincs.internal.ssprove.rom Require Import oracle dspr_fill smud_invariant.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation dspr_rom GRing.Theory Num.Theory Order.POrderTheory.

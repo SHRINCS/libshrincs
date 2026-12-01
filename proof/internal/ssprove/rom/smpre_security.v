@@ -11,7 +11,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import smpre smpre_memo smpre_cached_security.
+From Shrincs.internal.ssprove.rom Require Import smpre_memo smpre_cached_security.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smpre_rom GRing.Theory.

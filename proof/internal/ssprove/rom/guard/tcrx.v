@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle tcrx.
+From Shrincs.internal.ssprove.rom Require Import oracle.
 
 Import PackageNotation games.tcrx tcrx_rom.
 #[local] Open Scope package_scope.

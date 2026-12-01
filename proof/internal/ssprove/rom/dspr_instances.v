@@ -13,15 +13,12 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import
   probability byte_sampling reprogram_bytes.
 From Shrincs Require Import games schemes.
-From Shrincs.internal.ssprove.rom Require Import dspr dspr_numeric dspr_security.
+From Shrincs.internal.ssprove.rom Require Import dspr_numeric dspr_security.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation dspr_rom GRing.Theory Num.Theory.
 #[local] Open Scope package_scope.
 #[local] Open Scope ring_scope.
-
-Definition shrincs_fors_dspr_rom_game p q :=
-  DSPR_rom shrincs_thf shrincs_fors_dspr_encode slh_fors_leaf_class p q.
 
 Theorem shrincs_dspr_rom_bound (C : tweak -> bool) p q
     (B : package (I_DSPR_prefix shrincs_thf) dspr.candidate_export) :

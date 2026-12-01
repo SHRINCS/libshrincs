@@ -12,7 +12,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import heap_observe.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  smtcr smtcr_shadow tcrx tcrx_orbit tcrx_table tcrx_transfer
+  smtcr smtcr_shadow tcrx_orbit tcrx_table tcrx_transfer
   tcrx_frame tcrx_reduction heap_erasure.
 From mathcomp Require Import reals distr realsum.
 

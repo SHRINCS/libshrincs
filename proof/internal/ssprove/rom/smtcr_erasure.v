@@ -176,13 +176,13 @@ move=> ho.
 have hf := erase_original C p q b o x h ho.
 fmap_invert ho.
 - case: x => t m in hf *.
-  rewrite smtcr_rom.query_resolve /shadow_game /resolve /= coerce_kleisliE.
+  rewrite smtcr_query_resolve /shadow_game /resolve /= coerce_kleisliE.
   exact: erase_query.
 - case: x in hf *.
   rewrite /SMTCR_rom /shadow_game /resolve /= coerce_kleisliE /flush in hf *.
   exact: hf.
 - case: x => j m in hf *.
-  rewrite smtcr_rom.check_resolve /shadow_game /resolve /= coerce_kleisliE.
+  rewrite smtcr_check_resolve /shadow_game /resolve /= coerce_kleisliE.
   exact: erase_check.
 - case: x => t m in hf *.
   rewrite /SMTCR_rom /shadow_game /resolve /= coerce_kleisliE in hf *.

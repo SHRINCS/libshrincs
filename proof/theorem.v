@@ -263,3 +263,66 @@ Qed.
 Theorem sha256_c_correct :
   @VSU NullExtension.Espec nil nil sha256_QP (Hash.spec_sha256 :: nil) emp.
 Proof. exact HashProof.sha256_c_correct. Qed.
+
+(* ------------------------------------------------------------------ *)
+(** ** Classical random-oracle bounds for the hash experiments
+
+    These are separate random-function models of the primitive games.
+    They do not replace the concrete functions in the full-scheme theorem
+    above. HASH and evaluating CHECK calls share q; EVAL outside the
+    reserved class is free. The target cap p does not occur in the bounds.
+    PRF and PRF_msg use independent keyed random functions. *)
+
+From Shrincs.internal.ssprove.rom Require Import
+  smtcr_instances smpre_instances smud_instances prf_instances tcrx_instances
+  dspr_instances.
+
+Theorem shrincs_smtcr_rom_bound :
+  forall (C : tweak -> bool) (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (smtcr_rom.I_SMTCR_rom shrincs_thf) A_export A ->
+    AdvOf (shrincs_smtcr_rom_game C p q) A <= q%:R / ((2 ^ 128)%nat)%:R.
+Proof. exact smtcr_instances.shrincs_smtcr_rom_bound. Qed.
+
+Theorem shrincs_smpre_rom_bound :
+  forall (C : tweak -> bool) (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (smpre_rom.I_SMPRE_rom shrincs_thf) A_export A ->
+    AdvOf (shrincs_smpre_rom_game C p q) A <= ((2 * q)%nat)%:R / ((2 ^ 128)%nat)%:R.
+Proof. exact smpre_instances.shrincs_smpre_rom_bound. Qed.
+
+Theorem shrincs_smud_rom_bound :
+  forall (C : tweak -> bool) (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (smud_rom.I_SMUD_rom shrincs_thf) A_export A ->
+    AdvOf (shrincs_smud_rom_game C p q) A <= q%:R / ((2 ^ 128)%nat)%:R.
+Proof. exact smud_instances.shrincs_smud_rom_bound. Qed.
+
+Theorem shrincs_prfs_rom_bound :
+  (forall (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (prf_rom.I_PRF_rom shrincs_khf_prf) A_export A ->
+    AdvOf (shrincs_prf_rom_game p q) A <= q%:R / ((2 ^ 128)%nat)%:R)
+  /\
+  (forall (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (prf_rom.I_PRF_rom shrincs_khf_prf_msg) A_export A ->
+    AdvOf (shrincs_prf_msg_rom_game p q) A <= q%:R / ((2 ^ 128)%nat)%:R).
+Proof.
+split.
+- exact prf_instances.shrincs_prf_rom_bound.
+- exact prf_instances.shrincs_prf_msg_rom_bound.
+Qed.
+
+Theorem shrincs_tcrx_rom_bound :
+  forall (C : tweak -> bool) (partner : tweak -> tweak) (p q : nat)
+         (A : nom_package),
+    involutive partner -> (forall t, C (partner t) = C t) ->
+    ValidPackage (loc A) (tcrx_rom.I_TCRX_rom shrincs_thf) A_export A ->
+    AdvOf (shrincs_tcrx_rom_game C partner p q) A <= q%:R / ((2 ^ 128)%nat)%:R.
+Proof.
+move=> C partner p q A partnerK partnerC.
+exact (tcrx_instances.shrincs_tcrx_rom_bound C partner partnerK partnerC p q A).
+Qed.
+
+Theorem shrincs_fors_dspr_rom_bound :
+  forall (p q : nat)
+         (B : package (dspr_rom.I_DSPR_prefix shrincs_thf) dspr.candidate_export),
+    dspr_rom.AdvOf (shrincs_fors_dspr_rom_game p q) B
+    <= ((2 * (q-1))%nat)%:R / ((2 ^ 128)%nat)%:R.
+Proof. exact dspr_instances.shrincs_fors_dspr_rom_bound. Qed.

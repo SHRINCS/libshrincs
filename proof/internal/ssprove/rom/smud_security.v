@@ -13,7 +13,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability heap_observe.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  smud smud_shadow smud_bound smud_seeded smud_erasure smud_warm nominal_extra.
+   smud_shadow smud_bound smud_seeded smud_erasure smud_warm nominal_extra.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smud smud_rom GRing.Theory Num.Theory.

@@ -15,6 +15,7 @@
     byte-tuple samplers. *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
+From Shrincs Require Export games.
 From Shrincs.internal.ssprove.lib.toolkit Require Import sample_seq probability.
 
 From mathcomp Require Import reals distr realsum.
@@ -29,23 +30,11 @@ Section FillCode.
 
 Context {K D : choice_type} (d : dist D).
 
-Definition fill_code (js : seq K) (m0 : chMap K D) : raw_code (chMap K D) :=
-  ys ← sample_seq d (size js) ;;
-  ret (foldl (fun m kv => setm m kv.1 kv.2) m0 (zip js ys)).
-
-#[export] Instance fill_code_valid (L : Locations) (I : Interface)
-    (js : seq K) (m0 : chMap K D) : ValidCode L I (fill_code js m0).
-Proof.
-apply valid_bind.
-- exact: sample_seq_valid.
-- move=> ys; apply valid_ret.
-Qed.
-
-Lemma fill_code_nil (m0 : chMap K D) : fill_code [::] m0 = ret m0.
+Lemma fill_code_nil (m0 : chMap K D) : fill_code d [::] m0 = ret m0.
 Proof. by []. Qed.
 
 Lemma fill_code_cons (j : K) (js : seq K) (m0 : chMap K D) :
-  fill_code (j :: js) m0 = (y ← d ;; fill_code js (setm m0 j y)).
+  fill_code d (j :: js) m0 = (y ← d ;; fill_code d js (setm m0 j y)).
 Proof.
 rewrite /fill_code /= bind_assoc.
 congr (bind _ _).

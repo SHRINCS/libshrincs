@@ -11,7 +11,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude toolkit.probability toolkit.lossless.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import dspr dspr_state dspr_invariant
+From Shrincs.internal.ssprove.rom Require Import dspr_state dspr_invariant
   dspr_numeric dspr_terminal smud_invariant.
 From mathcomp Require Import reals distr realsum.
 

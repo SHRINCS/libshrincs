@@ -12,7 +12,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability fill_avoid.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud hidden_point smud_invariant completion.
+  oracle hidden_point smud_invariant completion.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smud smud_rom GRing.Theory Num.Theory Order.POrderTheory.

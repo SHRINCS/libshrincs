@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  smtcr tcrx tcrx_orbit tcrx_table tcrx_transfer tcrx_reads
+  smtcr tcrx_orbit tcrx_table tcrx_transfer tcrx_reads
   tcrx_reduction tcrx_coupling completion completed_invariant heap_erasure.
 From mathcomp Require Import reals distr realsum.
 
@@ -70,7 +70,7 @@ case hu: (partner t \notin get_heap h (tcrx.tcrx_tws_loc T));
   last by rewrite dmarginE dlet_unit_ext.
 cbn [code_link completed_run].
 rewrite transfer_get // bind_ret.
-rewrite smtcr_rom.query_resolve /smtcr_rom.query_body.
+rewrite smtcr_query_resolve /smtcr_rom.query_body.
 rewrite (orbit_class T partner C partnerC) hc completed_assert.
 cbn [completed_run].
 do 2 rewrite get_set_heap_neq //.

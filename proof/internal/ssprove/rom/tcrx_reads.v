@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smtcr tcrx tcrx_orbit tcrx_table tcrx_transfer
+  oracle smtcr tcrx_orbit tcrx_table tcrx_transfer
   completion completed_invariant completed_kernel heap_erasure.
 From mathcomp Require Import reals distr realsum.
 

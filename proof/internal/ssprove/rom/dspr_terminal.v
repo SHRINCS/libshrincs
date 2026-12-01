@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude toolkit.probability toolkit.lossless.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle dspr dspr_completion
+From Shrincs.internal.ssprove.rom Require Import oracle dspr_completion
   dspr_state dspr_slice dspr_numeric.
 From mathcomp Require Import reals distr realsum.
 

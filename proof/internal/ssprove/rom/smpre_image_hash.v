@@ -12,8 +12,8 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability fill_exchange.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud smud_shadow smud_invariant completion completed_invariant
-  smpre smpre_cached smpre_shadow smpre_state smpre_image_state smpre_image_potential smpre_image_rule.
+  oracle smud_shadow smud_invariant completion completed_invariant
+   smpre_cached smpre_shadow smpre_state smpre_image_state smpre_image_potential smpre_image_rule.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smud smpre smud_rom smpre_rom smpre_cached smpre_shadow

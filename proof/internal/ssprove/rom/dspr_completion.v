@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude
   toolkit.probability toolkit.fill_avoid toolkit.lossless.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import dspr dspr_fill.
+From Shrincs.internal.ssprove.rom Require Import dspr_fill.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation dspr_rom GRing.Theory Num.Theory Order.POrderTheory.
@@ -143,7 +143,8 @@ apply: le_trans (_ : Pr_fst (tab ← fill_code (th_dN T)
   rewrite !pr_pred1 [in X in X <= _]pr_dmargin [in X in _ <= X]pr_dmargin.
   apply: le_in_pr => tab ht.
   rewrite !inE eqbF_neg eqb_id => hs.
-  exact: dspr_second_avoids hx ht hs.
+  apply: dspr_second_avoids hx _ hs.
+  by rewrite /fill_code Pr_fst_bind.
 - apply: (dspr_fill_avoids_le _ _ _ hd N hN enc hinj hu).
   + exact: dspr_missing_uniq.
   + by [].

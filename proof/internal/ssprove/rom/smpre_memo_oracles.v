@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude toolkit.relational_rules.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smud smpre smpre_cached smpre_memo_state smpre_memo_read smpre_memo_query.
+  oracle smpre_cached smpre_memo_state smpre_memo_read smpre_memo_query.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.

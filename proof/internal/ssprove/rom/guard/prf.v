@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle prf prf_shadow.
+From Shrincs.internal.ssprove.rom Require Import oracle prf_shadow.
 
 Import PackageNotation games.prf prf_rom.
 #[local] Open Scope package_scope.

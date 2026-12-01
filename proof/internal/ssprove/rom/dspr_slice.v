@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import dspr dspr_state.
+From Shrincs.internal.ssprove.rom Require Import dspr_state.
 
 Import PackageNotation dspr_rom.
 #[local] Open Scope package_scope.

@@ -11,7 +11,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import smtcr tcrx tcrx_orbit.
+From Shrincs.internal.ssprove.rom Require Import smtcr tcrx_orbit.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.

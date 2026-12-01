@@ -137,7 +137,7 @@ Lemma smtcr_rom_check_phase_abort b p q j (m : th_M T) h :
     (CHECK, ('nat × th_M T, 'bool)) (j, m)) h = Pr_code fail h.
 Proof.
 move=> hr.
-rewrite check_resolve /check_body Pr_code_get hr /=.
+rewrite smtcr_check_resolve /check_body Pr_code_get hr /=.
 by rewrite Pr_code_sample dlet_null_ext.
 Qed.
 
@@ -148,7 +148,7 @@ Lemma smtcr_rom_check_missing b p q j (m : th_M T) h :
     (CHECK, ('nat × th_M T, 'bool)) (j, m)) h = Pr_code (ret false) h.
 Proof.
 move=> hr ht.
-by rewrite check_resolve /check_body Pr_code_get hr /= Pr_code_get ht.
+by rewrite smtcr_check_resolve /check_body Pr_code_get hr /= Pr_code_get ht.
 Qed.
 
 Lemma smtcr_rom_check_budget_abort b p q j (m m0 : th_M T)
@@ -160,7 +160,7 @@ Lemma smtcr_rom_check_budget_abort b p q j (m m0 : th_M T)
     (CHECK, ('nat × th_M T, 'bool)) (j, m)) h = Pr_code fail h.
 Proof.
 move=> hr ht hq.
-rewrite check_resolve /check_body Pr_code_get hr /= Pr_code_get ht.
+rewrite smtcr_check_resolve /check_body Pr_code_get hr /= Pr_code_get ht.
 rewrite /rom_charge Pr_code_get ltnNge hq /=.
 by rewrite !Pr_code_sample !dlet_null_ext.
 Qed.

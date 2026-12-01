@@ -134,10 +134,19 @@ Definition shrincs_thf : thf := {|
   th_dM := {code x ← dBytes 16 ;; ret (tval x)};
   th_dN := dBytes 16 |}.
 
+(** Random-oracle instances share the SHRINCS byte carriers and samplers.
+    The class and target cap remain explicit; q is the shared HASH/CHECK cap. *)
+Definition shrincs_smtcr_rom_game C p q := smtcr_rom.SMTCR_rom shrincs_thf C p q.
+Definition shrincs_smpre_rom_game C p q := smpre_rom.SMPRE_rom shrincs_thf C p q.
+Definition shrincs_smud_rom_game C p q := smud_rom.SMUD_rom shrincs_thf C p q.
+
 Definition shrincs_khf_prf : khf := {|
   kh_K := bytes 16; kh_M := bytes 16 × tweak; kh_N := bytes 16;
   kh_eval := fun k pt => shrincs_prf pt.1 pt.2 k;
   kh_dK := dBytes 16; kh_dN := dBytes 16 |}.
+
+(** The keyed random function is independent of the tweakable-hash model. *)
+Definition shrincs_prf_rom_game p q := prf_rom.PRF_rom shrincs_khf_prf p q.
 
 Definition wots_c_grind_enc (t : tweak) (m : bytes 32) (c : nat)
     : tweak * seq UInt8 :=
@@ -195,6 +204,11 @@ Definition fxmss_partner (t : tweak) : tweak :=
 
 Definition fxmss_tcrx_game (p : nat) :=
   tcrx.TCRX_game shrincs_thf fxmss_paired_class fxmss_partner p.
+
+Definition shrincs_tcrx_rom_game C partner p q :=
+  tcrx_rom.TCRX_rom shrincs_thf C partner p q.
+Definition fxmss_tcrx_rom_game p q :=
+  shrincs_tcrx_rom_game fxmss_paired_class fxmss_partner p q.
 
 (* The stateless FORS target classes. A leaf is the tag-3 address with a
    zero tree-height field and the root-list compression is tag 4. *)
@@ -410,6 +424,9 @@ Definition shrincs_khf_prf_msg : khf := {|
 Definition shrincs_prf_msg_game (q : nat) :=
   prf.PRF_game shrincs_khf_prf_msg q.
 
+(** The message PRF has its own independent random-function model. *)
+Definition shrincs_prf_msg_rom_game p q := prf_rom.PRF_rom shrincs_khf_prf_msg p q.
+
 (* ------------------------------------------------------------------ *)
 (** ** Full SHRINCS with a path choice on every signing request *)
 
@@ -579,3 +596,7 @@ Definition shrincs_fors_dspr_encode (x : dspr.node) : th_M shrincs_thf :=
 
 Definition shrincs_fors_dspr_game (p : nat) :=
   dspr.DSPR_game shrincs_thf shrincs_fors_dspr_encode slh_fors_leaf_class p.
+
+(** The finite FORS node slice is completed at the single terminal check. *)
+Definition shrincs_fors_dspr_rom_game p q :=
+  dspr_rom.DSPR_rom shrincs_thf shrincs_fors_dspr_encode slh_fors_leaf_class p q.

@@ -14,7 +14,7 @@ From Shrincs.internal.ssprove.lib.toolkit Require Import
   probability fill_exchange fill_avoid.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  smud smud_shadow smud_shadow_state hidden_point completion completed_kernel.
+   smud_shadow smud_shadow_state hidden_point completion completed_kernel.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smud smud_rom smud_shadow GRing.Theory Num.Theory Order.POrderTheory.

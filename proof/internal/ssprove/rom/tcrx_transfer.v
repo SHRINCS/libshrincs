@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smtcr tcrx tcrx_orbit tcrx_table heap_erasure.
+  oracle smtcr tcrx_orbit tcrx_table heap_erasure.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.

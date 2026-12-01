@@ -13,7 +13,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability heap_observe.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle prf prf_shadow prf_erasure prf_state prf_adaptive prf_bound prf_warm nominal_extra
+  oracle prf_shadow prf_erasure prf_state prf_adaptive prf_bound prf_warm nominal_extra
   smud_security completion.
 From mathcomp Require Import reals distr realsum.
 

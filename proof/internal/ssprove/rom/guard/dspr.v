@@ -10,7 +10,21 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle dspr.
+From Shrincs.internal.ssprove.rom Require Import oracle.
+
+Import PackageNotation.
+#[local] Open Scope package_scope.
+
+Lemma dspr_rom_hash_bit_independent (T : thf)
+    (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q n : nat)
+    (x : dspr_rom.hash_input T) (answer : bool) :
+  AdvOf (dspr_rom.DSPR_rom T encode C p q)
+    (guard_calls (dspr_rom.HASH, (dspr_rom.hash_input T, th_N T)) x n answer) = 0%R.
+Proof.
+apply: guard_adv_oracle_eq.
+simplify_linking.
+reflexivity.
+Qed.
 
 Import PackageNotation dspr_rom.
 #[local] Open Scope package_scope.

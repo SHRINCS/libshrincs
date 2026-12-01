@@ -14,7 +14,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  smtcr smtcr_shadow smtcr_security tcrx tcrx_orbit tcrx_reduction
+  smtcr smtcr_shadow smtcr_security tcrx_orbit tcrx_reduction
   tcrx_coupling tcrx_state tcrx_adaptive tcrx_initial nominal_extra.
 From mathcomp Require Import reals distr realsum.
 

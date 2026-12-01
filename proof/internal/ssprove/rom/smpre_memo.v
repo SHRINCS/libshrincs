@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  smpre smpre_cached smpre_memo_state smpre_memo_oracles.
+   smpre_cached smpre_memo_state smpre_memo_oracles.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.
