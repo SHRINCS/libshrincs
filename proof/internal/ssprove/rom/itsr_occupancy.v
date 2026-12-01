@@ -262,3 +262,57 @@ transitivity (\sum_(S : {set I})
   apply: eq_bigr => g _.
   ring.
 Qed.
+
+Lemma itsr_fraction_bij (X Y : finType) (f : X -> Y) : bijective f ->
+  forall P : pred Y, itsr_fraction X (fun x => P (f x)) = itsr_fraction Y P.
+Proof.
+move=> hb P.
+have hi : injective f by case: hb => g hg _; exact: can_inj hg.
+have ho : forall y, y \in codom f.
+{ case: hb => g hg hf y.
+  apply/codomP; exists (g y); exact: esym (hf y). }
+rewrite /itsr_fraction (bij_eq_card hb).
+congr (_ / _).
+apply: congr1.
+rewrite (card_preim hi P).
+apply: eq_card => y.
+by rewrite !inE ho.
+Qed.
+
+Lemma itsr_fraction_map_function (I X Y : finType) (f : X -> Y)
+    (ys : {ffun I -> Y}) :
+  itsr_fraction [the finType of {ffun I -> X}]
+    (fun xs => [ffun i => f (xs i)] == ys) =
+  \prod_(i : I) itsr_fraction X (fun x => f x == ys i).
+Proof.
+transitivity (itsr_fraction [the finType of {ffun I -> X}]
+  (fun xs => xs \in family (fun i x => f x == ys i))).
+- apply: itsr_fraction_eq => xs.
+  apply/idP/idP.
+  + move/eqP/ffunP=> hf; apply/familyP=> i; apply/eqP.
+    by move: (hf i); rewrite ffunE.
+  + move/familyP=> hf; apply/eqP/ffunP=> i.
+    rewrite ffunE; exact: eqP (hf i).
+- exact: itsr_fraction_family.
+Qed.
+
+Lemma itsr_function_image_uniform (I X Y : finType) (f : X -> Y) :
+  dmargin f (drat (enum X) : {distr X / R}) =
+    (drat (enum Y) : {distr Y / R}) ->
+  dmargin (fun xs : {ffun I -> X} => [ffun i => f (xs i)])
+    (drat (enum [the finType of {ffun I -> X}]) : {distr {ffun I -> X} / R}) =
+  (drat (enum [the finType of {ffun I -> Y}]) : {distr {ffun I -> Y} / R}).
+Proof.
+move=> hu; apply: distr_ext => ys.
+rewrite uniform_image_point.
+change (itsr_fraction [the finType of {ffun I -> X}]
+  (fun xs => [ffun i => f (xs i)] == ys) =
+  (drat (enum [the finType of {ffun I -> Y}]) : {distr {ffun I -> Y} / R}) ys).
+rewrite itsr_fraction_map_function.
+have hp i : itsr_fraction X (fun x => f x == ys i) = #|Y|%:R^-1.
+{ rewrite /itsr_fraction -(@uniform_image_point X Y f (ys i))
+    hu uniform_finite_point.
+  by []. }
+under eq_bigr do rewrite hp.
+by rewrite prodr_const uniform_finite_point card_ffun natrX exprVn.
+Qed.
