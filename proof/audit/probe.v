@@ -12,3 +12,12 @@ Print Assumptions shrincs_correct_and_secure.
 Print Assumptions shrincs_fxmss_correct_and_secure.
 Print Assumptions shrincs_full_correct_and_secure.
 Print Assumptions sha256_c_correct.
+
+Print Assumptions shrincs_smtcr_rom_bound.
+Print Assumptions shrincs_smpre_rom_bound.
+Print Assumptions shrincs_smud_rom_bound.
+Print Assumptions shrincs_prfs_rom_bound.
+Print Assumptions shrincs_tcrx_rom_bound.
+Print Assumptions shrincs_fors_dspr_rom_bound.
+
+Print Assumptions shrincs_itsr_rom_bound.

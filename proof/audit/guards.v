@@ -4092,3 +4092,838 @@ Check (Shrincs.internal.ssprove.slh.guard.fors_open_pre.fors_open_pre_check_no_s
     (guard_calls (Shrincs.internal.ssprove.lib.games.open_pre.open_pre.OCHECK, ('nat × dspr.node, 'bool)) x 1 answer)
     = 0%R).
 End Fors_open_pre_pins.
+
+(* Classical random-oracle protocol guards and public instances. *)
+
+Module Rom_pins.
+From Shrincs.internal.ssprove.rom.guard Require
+  dspr instances prf smpre smpre_cached smtcr smtcr_shadow smud smud_shadow tcrx.
+
+Import PackageNotation.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+(* dspr guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_hash_bit_independent :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q n : nat)
+    (x : dspr_rom.hash_input T) (answer : bool),
+  AdvOf (Shrincs.games.dspr_rom.DSPR_rom T encode C p q) (guard_calls (dspr_rom.HASH,
+    (dspr_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_prefix_bit_independent :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (o : opsig),
+  fhas (dspr_rom.I_DSPR_prefix T) o ->
+  forall x : src o,
+  resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q true) o x = resolve
+    (Shrincs.games.dspr_rom.DSPR_rom T encode C p q false) o x).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_prefix_done_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (b : bool) (o : opsig),
+  fhas (dspr_rom.I_DSPR_prefix T) o ->
+  forall (x : src o) (h : heap), get_heap h dspr.done_loc = true ->
+  Pr_code (resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q b) o x) h = Pr_code
+    fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_query_class_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (b : bool) (t : th_T T) (x : dspr.node) (h : heap),
+  ~~ C t ->
+  Pr_code (resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q b) (dspr.DQUERY,
+    (th_T T × dspr.node, th_N T)) ( t, x)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_query_phase_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (b : bool) (t : (th_T T)) (x : dspr.node) (h : heap),
+  get_heap h dspr.revealed_loc = true ->
+  Pr_code (resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q b) (dspr.DQUERY,
+    (th_T T × dspr.node, th_N T)) ( t, x)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_query_cap_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (b : bool) (t : (th_T T)) (x : dspr.node) (h : heap),
+  p <= size (get_heap h (dspr.tweaks_loc T)) ->
+  Pr_code (resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q b) (dspr.DQUERY,
+    (th_T T × dspr.node, th_N T)) ( t, x)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_query_duplicate_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (b : bool) (t : (th_T T)) (x : dspr.node) (h : heap),
+  t \in get_heap h (dspr.tweaks_loc T) ->
+  Pr_code (resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q b) (dspr.DQUERY,
+    (th_T T × dspr.node, th_N T)) ( t, x)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_eval_class_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (b : bool) (t : th_T T) (m : (th_M T)) (h : heap),
+  C t ->
+  Pr_code (resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q b) (EVAL, (th_T T ×
+    th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_hash_budget_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (C : th_T T -> bool) (p q : nat)
+    (b : bool) (z : src (dspr_rom.HASH, (dspr_rom.hash_input T, th_N T))) (h : heap),
+  q <= get_heap h dspr_rom.count_loc ->
+  Pr_code (resolve (Shrincs.games.dspr_rom.DSPR_rom T encode C p q b) (dspr_rom.HASH,
+    (dspr_rom.hash_input T, th_N T)) z) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_check_done_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (q : nat) (b : bool)
+    (candidate : nat * bool) (h : heap),
+  get_heap h dspr.done_loc = true ->
+  Pr_code (dspr_rom.check_body T encode q b candidate) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_check_phase_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (q : nat) (b : bool)
+    (candidate : nat * bool) (h : heap),
+  get_heap h dspr.revealed_loc = false ->
+  Pr_code (dspr_rom.check_body T encode q b candidate) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_check_seed_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (q : nat) (b : bool)
+    (candidate : nat * bool) (h : heap),
+  get_heap h (dspr.pp_loc T) = None ->
+  Pr_code (dspr_rom.check_body T encode q b candidate) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_check_missing_target :
+  forall (T : thf) (encode : dspr.node -> th_M T) (q : nat) (b : bool)
+    (candidate : nat * bool) (h : heap) (pp : (th_PP T)),
+  get_heap h dspr.done_loc = false ->
+  get_heap h dspr.revealed_loc = true ->
+  get_heap h (dspr.pp_loc T) = Some pp ->
+  get_heap h (dspr.targets_loc T) candidate.1 = None ->
+  Pr_code (dspr_rom.check_body T encode q b candidate) h = Pr_code (ret false) (set_heap
+    h dspr.done_loc true)).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_check_budget_abort :
+  forall (T : thf) (encode : dspr.node -> th_M T) (q : nat) (b : bool)
+    (candidate : nat * bool) (h : heap) (pp : (th_PP T)) (t : (th_T T)) (x : dspr.node),
+  get_heap h dspr.done_loc = false ->
+  get_heap h dspr.revealed_loc = true ->
+  get_heap h (dspr.pp_loc T) = Some pp ->
+  get_heap h (dspr.targets_loc T) candidate.1 = Some (t, x) ->
+  q <= get_heap h dspr_rom.count_loc ->
+  Pr_code (dspr_rom.check_body T encode q b candidate) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.dspr.dspr_rom_check_charged :
+  forall (T : thf) (encode : dspr.node -> th_M T) (q : nat) (b : bool)
+    (candidate : nat * bool) (h : heap) (pp : (th_PP T)) (t : (th_T T)) (x : dspr.node),
+  get_heap h dspr.done_loc = false ->
+  get_heap h dspr.revealed_loc = true ->
+  get_heap h (dspr.pp_loc T) = Some pp ->
+  get_heap h (dspr.targets_loc T) candidate.1 = Some (t, x) ->
+  get_heap h dspr_rom.count_loc < q ->
+  Pr_code (dspr_rom.check_body T encode q b candidate) h = Pr_code (sp ←
+    dspr_rom.has_second_preimage T encode pp t x ;; ret (if b then sp == candidate.2
+    else sp)) (set_heap (set_heap h dspr.done_loc true) dspr_rom.count_loc (get_heap h
+    dspr_rom.count_loc).+1)).
+
+(* instances guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_smtcr_rom_hash_bit_independent :
+  forall (C : tweak -> bool) (p q n : nat) (x : smtcr_rom.hash_input shrincs_thf)
+    (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_smtcr_rom_game C p q) (guard_calls (smtcr_rom.HASH,
+    (smtcr_rom.hash_input shrincs_thf, th_N shrincs_thf)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_smpre_rom_hash_bit_independent :
+  forall (C : tweak -> bool) (p q n : nat) (x : smud_rom.hash_input shrincs_thf)
+    (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_smpre_rom_game C p q) (guard_calls (smpre_rom.HASH,
+    (smud_rom.hash_input shrincs_thf, th_N shrincs_thf)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_smud_rom_hash_bit_independent :
+  forall (C : tweak -> bool) (p q n : nat) (x : smud_rom.hash_input shrincs_thf)
+    (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_smud_rom_game C p q) (guard_calls (smud_rom.HASH,
+    (smud_rom.hash_input shrincs_thf, th_N shrincs_thf)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_prf_rom_hash_bit_independent :
+  forall (p q n : nat) (x : prf_rom.hash_input shrincs_khf_prf) (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_prf_rom_game p q) (guard_calls (prf_rom.HASH,
+    (prf_rom.hash_input shrincs_khf_prf, kh_N shrincs_khf_prf)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_prf_msg_rom_hash_bit_independent :
+  forall (p q n : nat) (x : prf_rom.hash_input shrincs_khf_prf_msg) (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_prf_msg_rom_game p q) (guard_calls (prf_rom.HASH,
+    (prf_rom.hash_input shrincs_khf_prf_msg, kh_N shrincs_khf_prf_msg)) x n answer) =
+    0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_tcrx_rom_hash_bit_independent :
+  forall (C : tweak -> bool) (partner : tweak -> tweak) (p q n : nat)
+    (x : tcrx_rom.hash_input shrincs_thf) (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_tcrx_rom_game C partner p q) (guard_calls
+    (tcrx_rom.HASH, (tcrx_rom.hash_input shrincs_thf, th_N shrincs_thf)) x n answer) =
+    0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.fxmss_tcrx_rom_hash_bit_independent :
+  forall (p q n : nat) (x : tcrx_rom.hash_input shrincs_thf) (answer : bool),
+  AdvOf (Shrincs.schemes.fxmss_tcrx_rom_game p q) (guard_calls (tcrx_rom.HASH,
+    (tcrx_rom.hash_input shrincs_thf, th_N shrincs_thf)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_fors_dspr_rom_hash_bit_independent :
+  forall (p q n : nat) (x : dspr_rom.hash_input shrincs_thf) (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_fors_dspr_rom_game p q) (guard_calls (dspr_rom.HASH,
+    (dspr_rom.hash_input shrincs_thf, th_N shrincs_thf)) x n answer) = 0%R).
+
+(* prf guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.prf.prf_rom_query_budget_abort :
+  forall (F : khf) (b : bool) (p q : nat) (m : kh_M F) (h : heap),
+  p <= size (get_heap h (prf_qs_loc F)) ->
+  Pr_code (resolve (Shrincs.games.prf_rom.PRF_rom F p q b) (FQUERY, (kh_M F, kh_N F)) m)
+    h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.prf.prf_rom_query_duplicate_abort :
+  forall (F : khf) (b : bool) (p q : nat) (m : kh_M F) (h : heap),
+  m \in get_heap h (prf_qs_loc F) ->
+  Pr_code (resolve (Shrincs.games.prf_rom.PRF_rom F p q b) (FQUERY, (kh_M F, kh_N F)) m)
+    h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.prf.prf_rom_hash_budget_abort :
+  forall (F : khf) (b : bool) (p q : nat) (x : prf_rom.hash_input F) (h : heap),
+  q <= get_heap h prf_rom.count_loc ->
+  Pr_code (resolve (Shrincs.games.prf_rom.PRF_rom F p q b) (prf_rom.HASH,
+    (prf_rom.hash_input F, kh_N F)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.prf.prf_rom_query_zero_budget :
+  forall (F : khf) (q : nat) (m : kh_M F) (answer : bool),
+  AdvOf (Shrincs.games.prf_rom.PRF_rom F 0 q) (guard_calls (FQUERY, (kh_M F, kh_N F)) m
+    1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.prf.prf_rom_hash_zero_budget :
+  forall (F : khf) (p : nat) (x : prf_rom.hash_input F) (answer : bool),
+  AdvOf (Shrincs.games.prf_rom.PRF_rom F p 0) (guard_calls (prf_rom.HASH,
+    (prf_rom.hash_input F, kh_N F)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.prf.prf_rom_hash_bit_independent :
+  forall (F : khf) (p q n : nat) (x : prf_rom.hash_input F) (answer : bool),
+  AdvOf (Shrincs.games.prf_rom.PRF_rom F p q) (guard_calls (prf_rom.HASH,
+    (prf_rom.hash_input F, kh_N F)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.prf.prf_shadow_hash_bit_independent :
+  forall (F : khf) (p q n : nat) (x : prf_rom.hash_input F) (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.prf_shadow.prf_shadow.prf_shadow_game F p q)
+    (guard_calls (prf_rom.HASH,
+    (prf_rom.hash_input F, kh_N F)) x n answer) = 0%R).
+
+(* smpre guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_query_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (h : heap),
+  ~~ C t ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_query_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (t : src (PQUERY, (th_T T, th_N T))) (h : heap),
+  get_heap h pre_rev_loc = true ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_query_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (t : src (PQUERY, (th_T T, th_N T))) (h : heap),
+  get_heap h pre_rev_loc = false ->
+  p <= size (get_heap h (pre_tws_loc T)) ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_query_duplicate_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : (th_T T)) (h : heap),
+  get_heap h pre_rev_loc = false ->
+  t \in get_heap h (pre_tws_loc T) ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (PQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_check_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : (th_M T))
+    (h : heap),
+  get_heap h pre_rev_loc = false ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (PCHECK, ('nat × th_M
+    T, 'bool)) (j, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_check_missing_target :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : (th_M T))
+    (h : heap),
+  get_heap h pre_rev_loc = true ->
+  get_heap h (pre_tgts_loc T) j = None ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (PCHECK, ('nat × th_M
+    T, 'bool)) (j, m)) h = Pr_code (ret false) h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_check_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : (th_M T))
+    (h : heap) (pp : (th_PP T)) (t : (th_T T)) (y : (th_M T)),
+  get_heap h pre_rev_loc = true ->
+  get_heap h (pre_pp_loc T) = Some pp ->
+  get_heap h (pre_tgts_loc T) j = Some (t, y) ->
+  q <= get_heap h smpre_rom.pre_count_loc ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (PCHECK, ('nat × th_M
+    T, 'bool)) (j, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_eval_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T)
+    (m : (th_M T)) (h : heap),
+  C t ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (EVAL, (th_T T × th_M
+    T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_hash_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (x : src (smpre_rom.HASH, (smud_rom.hash_input T, th_N T))) (h : heap),
+  q <= get_heap h smpre_rom.pre_count_loc ->
+  Pr_code (resolve (Shrincs.games.smpre_rom.SMPRE_rom T C p q b) (smpre_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_rom_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (p q n : nat)
+    (x : src (smpre_rom.HASH, (smud_rom.hash_input T, th_N T))) (answer : bool),
+  AdvOf (Shrincs.games.smpre_rom.SMPRE_rom T C p q) (guard_calls (smpre_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre.smpre_shadow_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (p q : nat) (a : bool) (n : nat)
+    (x : src (smpre_rom.HASH, (smud_rom.hash_input T, th_N T))) (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.smpre_shadow.smpre_shadow.smpre_shadow_game T C p q a)
+    (guard_calls
+    (smpre_rom.HASH, (smud_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+(* smpre_cached guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_query_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (h : heap),
+  ~~ C t ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (PQUERY, (th_T T,
+    th_N T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_query_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (t : src (PQUERY, (th_T T, th_N T))) (h : heap),
+  get_heap h ud_rev_loc = true ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (PQUERY, (th_T T,
+    th_N T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_query_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (t : src (PQUERY, (th_T T, th_N T))) (h : heap),
+  get_heap h ud_rev_loc = false ->
+  p <= size (get_heap h (ud_tws_loc T)) ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (PQUERY, (th_T T,
+    th_N T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_query_duplicate_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : (th_T T)) (h : heap),
+  get_heap h ud_rev_loc = false ->
+  t \in get_heap h (ud_tws_loc T) ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (PQUERY, (th_T T,
+    th_N T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_check_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : (th_M T))
+    (h : heap),
+  get_heap h ud_rev_loc = false ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (PCHECK, ('nat ×
+    th_M T, 'bool)) (j, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_check_missing_target :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : (th_M T))
+    (h : heap),
+  get_heap h ud_rev_loc = true ->
+  get_heap h (smpre_cached.smpre_cached.targets_loc T) j = None ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (PCHECK, ('nat ×
+    th_M T, 'bool)) (j, m)) h = Pr_code (ret false) h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_check_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : (th_M T))
+    (h : heap) (pp : (th_PP T)) (t : (th_T T)) (y : (th_N T)),
+  get_heap h ud_rev_loc = true ->
+  get_heap h (ud_pp_loc T) = Some pp ->
+  get_heap h (smpre_cached.smpre_cached.targets_loc T) j = Some (t, y) ->
+  q <= get_heap h smud_rom.count_loc ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (PCHECK, ('nat ×
+    th_M T, 'bool)) (j, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_eval_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T)
+    (m : (th_M T)) (h : heap),
+  C t ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (EVAL, (th_T T ×
+    th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_hash_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (x : src (smpre_rom.HASH, (smud_rom.hash_input T, th_N T))) (h : heap),
+  q <= get_heap h smud_rom.count_loc ->
+    Pr_code (resolve (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p
+    q b) (smpre_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_cached_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (p q n : nat)
+    (x : src (smpre_rom.HASH, (smud_rom.hash_input T, th_N T))) (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.smpre_cached.smpre_cached.SMPRE_cached T C p q)
+    (guard_calls (smpre_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smpre_cached.smpre_shadow_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (p q : nat) (a : bool) (n : nat)
+    (x : src (smpre_rom.HASH, (smud_rom.hash_input T, th_N T))) (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.smpre_shadow.smpre_shadow.smpre_shadow_game T C p q a)
+    (guard_calls
+    (smpre_rom.HASH, (smud_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+(* smtcr guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_query_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (m : th_M T)
+    (h : heap),
+  ~~ C t ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (games.smtcr.TQUERY,
+    (th_T T × th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_query_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (m : th_M T)
+    (h : heap),
+  get_heap h games.smtcr.tcr_rev_loc = true ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (games.smtcr.TQUERY,
+    (th_T T × th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_query_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (m : th_M T)
+    (h : heap),
+  get_heap h games.smtcr.tcr_rev_loc = false ->
+  p <= size (get_heap h (games.smtcr.tcr_tws_loc T)) ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (games.smtcr.TQUERY,
+    (th_T T × th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_query_duplicate_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (m : th_M T)
+    (h : heap),
+  get_heap h games.smtcr.tcr_rev_loc = false ->
+  t \in get_heap h (games.smtcr.tcr_tws_loc T) ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (games.smtcr.TQUERY,
+    (th_T T × th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_eval_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (m : th_M T)
+    (h : heap),
+  C t ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (EVAL, (th_T T × th_M
+    T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_hash_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (x : smtcr_rom.hash_input T) (h : heap),
+  q <= get_heap h smtcr_rom.count_loc ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (smtcr_rom.HASH,
+    (smtcr_rom.hash_input T, th_N T)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_query_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (q : nat) (t : th_T T) (m : th_M T)
+    (answer : bool),
+  AdvOf (Shrincs.games.smtcr_rom.SMTCR_rom T C 0 q) (guard_calls (games.smtcr.TQUERY,
+    (th_T T × th_M T, th_N T)) (t, m) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_hash_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (p : nat) (x : smtcr_rom.hash_input T)
+    (answer : bool),
+  AdvOf (Shrincs.games.smtcr_rom.SMTCR_rom T C p 0) (guard_calls (smtcr_rom.HASH,
+    (smtcr_rom.hash_input T, th_N T)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (p q n : nat) (x : smtcr_rom.hash_input T)
+    (answer : bool),
+  AdvOf (Shrincs.games.smtcr_rom.SMTCR_rom T C p q) (guard_calls (smtcr_rom.HASH,
+    (smtcr_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_check_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : th_M T) (h : heap),
+  get_heap h games.smtcr.tcr_rev_loc = false ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (games.smtcr.CHECK,
+    ('nat × th_M T, 'bool)) (j, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_check_missing :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m : th_M T) (h : heap),
+  get_heap h games.smtcr.tcr_rev_loc = true ->
+  get_heap h (games.smtcr.tcr_tgts_loc T) j = None ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (games.smtcr.CHECK,
+    ('nat × th_M T, 'bool)) (j, m)) h = Pr_code (ret false) h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr.smtcr_rom_check_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q j : nat) (m m0 : th_M T)
+    (t : th_T T) (h : heap),
+  get_heap h games.smtcr.tcr_rev_loc = true ->
+  get_heap h (games.smtcr.tcr_tgts_loc T) j = Some (t, m0) ->
+  q <= get_heap h smtcr_rom.count_loc ->
+  Pr_code (resolve (Shrincs.games.smtcr_rom.SMTCR_rom T C p q b) (games.smtcr.CHECK,
+    ('nat × th_M T, 'bool)) (j, m)) h = Pr_code fail h).
+
+(* smtcr_shadow guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr_shadow.shadow_tcr_query_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (real : bool) (q : nat) (t : th_T T)
+    (m : th_M T) (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.smtcr_shadow.smtcr_shadow.shadow_game T C 0 q real)
+    (guard_calls (TQUERY, (th_T
+    T × th_M T, th_N T)) (t, m) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smtcr_shadow.shadow_tcr_hash_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (real : bool) (p : nat)
+    (x : smtcr_rom.hash_input T) (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.smtcr_shadow.smtcr_shadow.shadow_game T C p 0 real)
+    (guard_calls
+    (smtcr_rom.HASH, (smtcr_rom.hash_input T, th_N T)) x 1 answer) = 0%R).
+
+(* smud guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_query_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (h : heap),
+  ~~ C t ->
+  Pr_code (resolve (Shrincs.games.smud_rom.SMUD_rom T C p q b) (UQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_query_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (h : heap),
+  get_heap h ud_rev_loc = true ->
+  Pr_code (resolve (Shrincs.games.smud_rom.SMUD_rom T C p q b) (UQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_query_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (h : heap),
+  get_heap h ud_rev_loc = false ->
+  p <= size (get_heap h (ud_tws_loc T)) ->
+  Pr_code (resolve (Shrincs.games.smud_rom.SMUD_rom T C p q b) (UQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_query_duplicate_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (h : heap),
+  get_heap h ud_rev_loc = false ->
+  t \in get_heap h (ud_tws_loc T) ->
+  Pr_code (resolve (Shrincs.games.smud_rom.SMUD_rom T C p q b) (UQUERY, (th_T T, th_N
+    T)) t) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_eval_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat) (t : th_T T) (m : th_M T)
+    (h : heap),
+  C t ->
+  Pr_code (resolve (Shrincs.games.smud_rom.SMUD_rom T C p q b) (EVAL, (th_T T × th_M T,
+    th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_hash_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (b : bool) (p q : nat)
+    (x : smud_rom.hash_input T) (h : heap),
+  q <= get_heap h smud_rom.count_loc ->
+  Pr_code (resolve (Shrincs.games.smud_rom.SMUD_rom T C p q b) (smud_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_query_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (q : nat) (t : th_T T) (answer : bool),
+  AdvOf (Shrincs.games.smud_rom.SMUD_rom T C 0 q) (guard_calls (UQUERY, (th_T T, th_N
+    T)) t 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_hash_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (p : nat) (x : smud_rom.hash_input T)
+    (answer : bool),
+  AdvOf (Shrincs.games.smud_rom.SMUD_rom T C p 0) (guard_calls (smud_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (p q n : nat) (x : smud_rom.hash_input T)
+    (answer : bool),
+  AdvOf (Shrincs.games.smud_rom.SMUD_rom T C p q) (guard_calls (smud_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud.smud_rom_query_after_reveal :
+  forall (T : thf) (C : th_T T -> bool) (p q : nat) (t : th_T T) (answer : bool),
+  AdvOf (Shrincs.games.smud_rom.SMUD_rom T C p q) (guard_then (UGETPP, ('unit, th_PP T))
+    tt (UQUERY, (th_T T, th_N T)) t erefl answer) = 0%R).
+
+(* smud_shadow guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud_shadow.shadow_query_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (q : nat) (t : th_T T) (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.smud_shadow.smud_shadow.shadow_game T C 0 q)
+    (guard_calls (UQUERY, (th_T T,
+    th_N T)) t 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.smud_shadow.shadow_hash_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (p : nat) (x : smud_rom.hash_input T)
+    (answer : bool),
+    AdvOf (Shrincs.internal.ssprove.rom.smud_shadow.smud_shadow.shadow_game T C p 0)
+    (guard_calls (smud_rom.HASH,
+    (smud_rom.hash_input T, th_N T)) x 1 answer) = 0%R).
+
+(* tcrx guards. *)
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_query_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q : nat) (t : th_T T) (m : th_M T) (h : heap),
+  ~~ C t ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XQUERY,
+    (th_T T × th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_query_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q : nat) (t : th_T T) (m : th_M T) (h : heap),
+  get_heap h tcrx.tcrx_rev_loc = true ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XQUERY,
+    (th_T T × th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_query_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q : nat) (t : th_T T) (m : th_M T) (h : heap),
+  get_heap h tcrx.tcrx_rev_loc = false ->
+  p <= size (get_heap h (tcrx.tcrx_tws_loc T)) ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XQUERY,
+    (th_T T × th_M T, th_N T)) ( t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_query_duplicate_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q : nat) (t : th_T T) (m : th_M T) (h : heap),
+  get_heap h tcrx.tcrx_rev_loc = false ->
+  t \in get_heap h (tcrx.tcrx_tws_loc T) ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XQUERY,
+    (th_T T × th_M T, th_N T)) ( t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_eval_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q : nat) (t : th_T T) (m : th_M T) (h : heap),
+  C t ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (EVAL, (th_T T ×
+    th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_hash_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q : nat) (x : tcrx_rom.hash_input T) (h : heap),
+  q <= get_heap h tcrx_rom.count_loc ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx_rom.HASH,
+    (tcrx_rom.hash_input T, th_N T)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_query_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (q : nat)
+    (t : th_T T) (m : th_M T) (answer : bool),
+  AdvOf (Shrincs.games.tcrx_rom.TCRX_rom T C partner 0 q) (guard_calls (tcrx.XQUERY,
+    (th_T T × th_M T, th_N T)) (t, m) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_hash_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (p : nat)
+    (x : tcrx_rom.hash_input T) (answer : bool),
+  AdvOf (Shrincs.games.tcrx_rom.TCRX_rom T C partner p 0) (guard_calls (tcrx_rom.HASH,
+    (tcrx_rom.hash_input T, th_N T)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (p q n : nat)
+    (x : tcrx_rom.hash_input T) (answer : bool),
+  AdvOf (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q) (guard_calls (tcrx_rom.HASH,
+    (tcrx_rom.hash_input T, th_N T)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_query_partner_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q : nat) (t : th_T T) (m : th_M T) (h : heap),
+  get_heap h tcrx.tcrx_rev_loc = false ->
+  partner t \in get_heap h (tcrx.tcrx_tws_loc T) ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XQUERY,
+    (th_T T × th_M T, th_N T)) ( t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_check_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q j : nat) (t : th_T T) (m : th_M T) (h : heap),
+  get_heap h tcrx.tcrx_rev_loc = false ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XCHECK,
+    ('nat × (th_T T × th_M T), 'bool)) ( j, (t, m))) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_check_seed_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q j : nat) (t : th_T T) (m : th_M T) (h : heap),
+  get_heap h tcrx.tcrx_rev_loc = true ->
+  get_heap h (tcrx.tcrx_pp_loc T) = None ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XCHECK,
+    ('nat × (th_T T × th_M T), 'bool)) ( j, (t, m))) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.tcrx.tcrx_rom_check_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (partner : th_T T -> th_T T) (b : bool)
+    (p q j : nat) (pp : (th_PP T)) (t t0 : th_T T) (m m0 : th_M T) (h : heap),
+  get_heap h tcrx.tcrx_rev_loc = true ->
+  get_heap h (tcrx.tcrx_pp_loc T) = Some pp ->
+  get_heap h (tcrx.tcrx_tgts_loc T) j = Some (t0, m0) ->
+  C t && ((t == t0) || (t == partner t0)) && (m != m0) ->
+  q <= get_heap h tcrx_rom.count_loc ->
+  Pr_code (resolve (Shrincs.games.tcrx_rom.TCRX_rom T C partner p q b) (tcrx.XCHECK,
+    ('nat × (th_T T × th_M T), 'bool)) ( j, (t, m))) h = Pr_code fail h).
+
+End Rom_pins.
+
+Module Itsr_rom_pins.
+
+From Shrincs.internal.ssprove.rom.guard Require itsr itsr_trace instances.
+
+Import PackageNotation games.itsr itsr_rom.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_query_bit_free :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (m : kh_M F) (n : nat) (answer : bool),
+  AdvOf (Shrincs.games.itsr_rom.ITSR_rom F E parse p q)
+    (guard_calls (IQUERY, (kh_M F, kh_K F)) m n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_hash_bit_free :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (x : hash_input F) (n : nat) (answer : bool),
+  AdvOf (Shrincs.games.itsr_rom.ITSR_rom F E parse p q)
+    (guard_calls (HASH, (hash_input F, kh_N F)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_query_done_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (b : bool) (m : kh_M F) (h : heap),
+  get_heap h itsr_done_loc = true ->
+  Pr_code (resolve (Shrincs.games.itsr_rom.ITSR_rom F E parse p q b)
+    (IQUERY, (kh_M F, kh_K F)) m) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_query_budget_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (b : bool) (m : kh_M F) (h : heap),
+  get_heap h itsr_done_loc = false ->
+  (p <= get_heap h itsr_count_loc)%nat ->
+  Pr_code (resolve (Shrincs.games.itsr_rom.ITSR_rom F E parse p q b)
+    (IQUERY, (kh_M F, kh_K F)) m) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_check_done_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  get_heap h itsr_done_loc = true ->
+  Pr_code (resolve (Shrincs.games.itsr_rom.ITSR_rom F E parse p q b)
+    (ICHECK, (hash_input F, 'bool)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_hash_done_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  get_heap h itsr_done_loc = true ->
+  Pr_code (resolve (Shrincs.games.itsr_rom.ITSR_rom F E parse p q b)
+    (HASH, (hash_input F, kh_N F)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_check_budget_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  (q <= get_heap h count_loc)%nat ->
+  Pr_code (resolve (Shrincs.games.itsr_rom.ITSR_rom F E parse p q b)
+    (ICHECK, (hash_input F, 'bool)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_hash_budget_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  (q <= get_heap h count_loc)%nat ->
+  Pr_code (resolve (Shrincs.games.itsr_rom.ITSR_rom F E parse p q b)
+    (HASH, (hash_input F, kh_N F)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr.itsr_rom_check_zero_budget :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (p : nat)
+    (x : hash_input F) (answer : bool),
+  AdvOf (Shrincs.games.itsr_rom.ITSR_rom F E parse p 0)
+    (guard_calls (ICHECK, (hash_input F, 'bool)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_query_bit_free :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (m : kh_M F) (n : nat) (answer : bool),
+  AdvOf (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q)
+    (guard_calls (IQUERY, (kh_M F, kh_K F)) m n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_hash_bit_free :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (x : hash_input F) (n : nat) (answer : bool),
+  AdvOf (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q)
+    (guard_calls (HASH, (hash_input F, kh_N F)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_query_done_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (b : bool) (m : kh_M F) (h : heap),
+  get_heap h itsr_done_loc = true ->
+  Pr_code (resolve
+    (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q b)
+    (IQUERY, (kh_M F, kh_K F)) m) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_query_budget_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (b : bool) (m : kh_M F) (h : heap),
+  get_heap h itsr_done_loc = false ->
+  (p <= get_heap h itsr_count_loc)%nat ->
+  Pr_code (resolve
+    (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q b)
+    (IQUERY, (kh_M F, kh_K F)) m) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_check_done_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  get_heap h itsr_done_loc = true ->
+  Pr_code (resolve
+    (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q b)
+    (ICHECK, (hash_input F, 'bool)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_hash_done_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  get_heap h itsr_done_loc = true ->
+  Pr_code (resolve
+    (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q b)
+    (HASH, (hash_input F, kh_N F)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_check_budget_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  (q <= get_heap h count_loc)%nat ->
+  Pr_code (resolve
+    (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q b)
+    (ICHECK, (hash_input F, 'bool)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_hash_budget_abort :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p q : nat)
+    (b : bool) (x : hash_input F) (h : heap),
+  (q <= get_heap h count_loc)%nat ->
+  Pr_code (resolve
+    (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p q b)
+    (HASH, (hash_input F, kh_N F)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.rom.guard.itsr_trace.trace_check_zero_budget :
+  forall (F : khf) (E : ordType)
+    (parse : kh_M F -> kh_N F -> {fset E}) (frozen : bool) (p : nat)
+    (x : hash_input F) (answer : bool),
+  AdvOf (Shrincs.internal.ssprove.rom.itsr_trace.itsr_trace.trace_game F E parse frozen p 0)
+    (guard_calls (ICHECK, (hash_input F, 'bool)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.rom.guard.instances.shrincs_itsr_rom_hash_bit_independent :
+  forall (p q n : nat)
+    (x : itsr_rom.hash_input shrincs_itsr_khf) (answer : bool),
+  AdvOf (Shrincs.schemes.shrincs_itsr_rom_game p q)
+    (guard_calls (itsr_rom.HASH,
+      (itsr_rom.hash_input shrincs_itsr_khf, kh_N shrincs_itsr_khf))
+      x n answer) = 0%R).
+
+End Itsr_rom_pins.
