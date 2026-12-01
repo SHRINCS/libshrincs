@@ -63,5 +63,40 @@ Definition state_invariant p q h :=
   (get_heap h itsr_count_loc <= p)%nat /\
   (get_heap h count_loc <= q)%nat /\ log_registered h.
 
+Lemma table_state_empty p q : table_state p q empty_heap.
+Proof. rewrite /table_state !get_empty_heap; exact: table_invariant_empty. Qed.
+
+Lemma state_invariant_empty p q : state_invariant p q empty_heap.
+Proof.
+rewrite /state_invariant !get_empty_heap.
+split; first exact: table_state_empty.
+split; first exact: leq0n.
+split; first exact: leq0n.
+by move=> x; rewrite get_empty_heap in_nil.
+Qed.
+
+Lemma table_state_put p q h (l : Location) (v : l) :
+  (origins_loc F).1 != l.1 -> (tape_loc F).1 != l.1 -> (map_loc F).1 != l.1 ->
+  table_state p q (set_heap h l v) = table_state p q h.
+Proof.
+move=> ho ht hm.
+by rewrite /table_state (get_set_heap_neq h l v (origins_loc F) ho)
+  (get_set_heap_neq h l v (tape_loc F) ht)
+  (get_set_heap_neq h l v (map_loc F) hm).
+Qed.
+
+Lemma table_state_sample p q h tape table :
+  table_state p q (set_heap (set_heap h (tape_loc F) tape) (map_loc F) table) =
+  table_invariant F p q (get_heap h (origins_loc F)) tape table.
+Proof.
+rewrite /table_state
+  (get_set_heap_neq (set_heap h (tape_loc F) tape) (map_loc F) table
+    (origins_loc F) erefl)
+  (get_set_heap_neq h (tape_loc F) tape (origins_loc F) erefl)
+  (get_set_heap_neq (set_heap h (tape_loc F) tape) (map_loc F) table
+    (tape_loc F) erefl).
+by rewrite !get_set_heap_eq.
+Qed.
+
 End State.
 End itsr_state.
