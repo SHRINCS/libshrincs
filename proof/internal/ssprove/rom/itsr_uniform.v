@@ -75,3 +75,54 @@ transitivity #|[pred z : itsr_field_space * itsr_unused_space |
   by rewrite !inE ho andTb andbT.
 - by rewrite cardX card1 mul1n.
 Qed.
+
+Import GRing.Theory Num.Theory Order.POrderTheory.
+#[local] Open Scope ring_scope.
+
+Lemma itsr_output_uniform : Pr_fst (kh_dN shrincs_itsr_khf) =
+  (drat (enum [the finType of 32.-tuple byte_fin]) :
+    {distr (32.-tuple byte_fin) / R}).
+Proof.
+apply: distr_ext => x; rewrite uniform_finite_point card_bytes.
+exact: (sample_tuple_byte_uniform dByte byte_sampler_uniform dBytes erefl
+  (fun _ => erefl) 32 x).
+Qed.
+
+Lemma itsr_fields_uniform_point (f : itsr_field_space) :
+  dmargin itsr_fields (Pr_fst (kh_dN shrincs_itsr_khf)) f =
+    itsr_numeric.inv_pow2 175.
+Proof.
+rewrite itsr_output_uniform.
+rewrite (@uniform_image_point [the finType of 32.-tuple byte_fin]
+  itsr_field_space itsr_fields f).
+rewrite /fiber_size itsr_fields_fibre_card card_bytes.
+have hp (a b : nat) :
+    ((expn 2 a)%:R / (expn 2 (a+b))%:R : R) = itsr_numeric.inv_pow2 b.
+{ rewrite /itsr_numeric.inv_pow2 expnD natrM invfM mulrA divff ?mul1r //.
+  by rewrite pnatr_eq0 expn_eq0. }
+have hc : expn 256 32 = expn 2 (81+175).
+{ exact: esym (expnM 2 8 32). }
+by rewrite hc hp.
+Qed.
+
+Lemma itsr_fields_uniform :
+  dmargin itsr_fields (Pr_fst (kh_dN shrincs_itsr_khf)) =
+    (drat (enum itsr_field_space) : {distr itsr_field_space / R}).
+Proof.
+apply: distr_ext => f.
+by rewrite itsr_fields_uniform_point uniform_finite_point itsr_fields_card.
+Qed.
+
+(** The second component is the complete digest, including all unused bits. *)
+Lemma itsr_full_output_deferral :
+  (\dlet_(x <- Pr_fst (kh_dN shrincs_itsr_khf)) dunit (itsr_fields x, x)) =
+  (\dlet_(f <- (drat (enum itsr_field_space) : {distr itsr_field_space / R}))
+    \dlet_(x <- (drat (@dspr.fiber [the finType of 32.-tuple byte_fin]
+      itsr_field_space itsr_fields f) : {distr (32.-tuple byte_fin) / R}))
+      dunit (f, x)).
+Proof.
+have h := fiber_resample_joint [the finType of 32.-tuple byte_fin]
+  itsr_field_space itsr_fields.
+rewrite -itsr_output_uniform itsr_fields_uniform in h.
+exact h.
+Qed.
