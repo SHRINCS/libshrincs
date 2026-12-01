@@ -9,7 +9,7 @@
     The byte carriers and their samplers, the tweakable hash [Th] with its target classes, and the concrete WOTS+C scheme with its KOTS game. The experiments themselves are in Shrincs.games, which names no specification function. *)
 
 From Shrincs Require Import games.
-From mathcomp Require Import word_ssrZ word.
+From mathcomp Require Import word_ssrZ word reals distr realsum.
 From mathcomp.experimental_reals Require Import distr.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 From Stdlib Require Import BinInt.
@@ -602,8 +602,6 @@ Definition shrincs_itsr_rom_game p q :=
 
 (** Exact classical ITSR terms at h=45, k=10, t=2^13 and |K|=2^128.
     Negative powers below are reciprocals of positive natural powers. *)
-From mathcomp Require Import reals distr realsum.
-
 Module shrincs_itsr_bound.
 
 #[local] Open Scope ring_scope.

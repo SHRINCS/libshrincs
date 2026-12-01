@@ -15,6 +15,9 @@ From Shrincs.internal.ssprove.wots Require Import
 From Shrincs.internal.ssprove.fxmss Require Import theorem.
 From Shrincs.internal.ssprove.slh Require Import model.correct.
 From Shrincs.internal.ssprove.shrincs Require Import prf.reduction theorem.
+From Shrincs.internal.ssprove.rom Require Import
+  smtcr_instances smpre_instances smud_instances prf_instances tcrx_instances
+  dspr_instances itsr_parser itsr_numeric itsr_security.
 From VST.floyd Require Import VSU.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 From Stdlib Require Import List.
@@ -273,10 +276,6 @@ Proof. exact HashProof.sha256_c_correct. Qed.
     reserved class is free. Only the ITSR bound depends on the target cap p.
     PRF and PRF_msg use independent keyed random functions. *)
 
-From Shrincs.internal.ssprove.rom Require Import
-  smtcr_instances smpre_instances smud_instances prf_instances tcrx_instances
-  dspr_instances.
-
 Theorem shrincs_smtcr_rom_bound :
   forall (C : tweak -> bool) (p q : nat) (A : nom_package),
     ValidPackage (loc A) (smtcr_rom.I_SMTCR_rom shrincs_thf) A_export A ->
@@ -319,9 +318,6 @@ Proof.
 move=> C partner p q A partnerK partnerC.
 exact (tcrx_instances.shrincs_tcrx_rom_bound C partner partnerK partnerC p q A).
 Qed.
-
-From Shrincs.internal.ssprove.rom Require Import itsr_parser itsr_numeric
-  itsr_security.
 
 (** The parser pin connects the full-output ROM experiment to the concrete
     stateless message hash. Subtraction is natural; Pull(0,p)=0, so q=0
