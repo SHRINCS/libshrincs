@@ -156,4 +156,25 @@ move=> hu hf; case hm : (getm (get_heap h (map_loc F)) x) => [y|].
 Qed.
 
 End SlotKernel.
+
+Lemma itsr_kernel_bind_support (K : heap_kernel) {A B : choiceType}
+    (c0 c1 : raw_code A) (k0 k1 : A -> raw_code B) h :
+  (\dlet_(s <- K h) completed_run c0 s) = lift_heap K (completed_run c1 h) ->
+  (forall x s, (Some x,s) \in dinsupp (completed_run c1 h) ->
+    (\dlet_(s' <- K s) completed_run (k0 x) s') =
+    lift_heap K (completed_run (k1 x) s)) ->
+  (\dlet_(s <- K h) completed_run (bind c0 k0) s) =
+  lift_heap K (completed_run (bind c1 k1) h).
+Proof.
+move=> hc hk.
+rewrite completed_run_bind.
+under eq_dlet do rewrite completed_run_bind.
+rewrite -dlet_dlet_ext hc /lift_heap.
+do 2 rewrite dlet_dlet_ext.
+apply: distr_ext => z.
+apply: eq_in_dlet => // -[[x|] s] hs z'.
+- by rewrite dlet_dmargin_ext /= (hk x s hs).
+- by rewrite dlet_dmargin_ext /= dlet_unit_ext dmarginE.
+Qed.
+
 End itsr_slot_kernel.
