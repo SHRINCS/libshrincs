@@ -7,7 +7,8 @@
 
     Exact digest constraints for one fixed missing-coordinate witness. *)
 
-From Shrincs.internal.ssprove.lib Require Import prelude.
+From Shrincs.internal.ssprove.lib Require Import prelude games.open_pre.
+From Shrincs.internal.ssprove.lib.toolkit Require Import byte_sampling.
 From Shrincs.internal.ssprove.rom Require Import
   itsr_occupancy itsr_surjections itsr_coverage_probability itsr_fibre itsr_numeric.
 From mathcomp Require Import reals distr realsum.
@@ -196,4 +197,51 @@ rewrite (itsr_fraction_constant_section _ _ (itsr_direct_fields q a B W sigma)
   (itsr_numeric.Gamma (10 - #|W|) p)).
 - move=> us; by rewrite itsr_Gamma_fields cardsCs card_ord setCK.
 - by rewrite (itsr_fraction_direct_fields q a B W sigma ha hs).
+Qed.
+
+Lemma itsr_product_image_uniform (X Y U V : finType) (f : X -> U) (g : Y -> V) :
+  dmargin f (drat (enum X) : {distr X / R}) = (drat (enum U) : {distr U / R}) ->
+  dmargin g (drat (enum Y) : {distr Y / R}) = (drat (enum V) : {distr V / R}) ->
+  dmargin (fun z : X * Y => (f z.1, g z.2))
+    (drat (enum [the finType of (X * Y)%type]) : {distr (X * Y)%type / R}) =
+    (drat (enum [the finType of (U * V)%type]) : {distr (U * V)%type / R}).
+Proof.
+move=> hf hg; apply: distr_ext => -[u v].
+rewrite uniform_image_point.
+change (itsr_fraction [the finType of (X * Y)%type]
+  (fun z => (f z.1, g z.2) == (u,v)) =
+  (drat (enum [the finType of (U * V)%type]) : {distr (U * V)%type / R}) (u,v)).
+have he : (fun z : X * Y => (f z.1,g z.2) == (u,v)) =1
+    (fun z => (f z.1 == u) && (g z.2 == v)) by move=> [x y]; by [].
+rewrite (itsr_fraction_eq _ _ _ he)
+  (itsr_fraction_product X Y (fun x => f x == u) (fun y => g y == v)).
+rewrite /itsr_fraction -(@uniform_image_point X U f u)
+  -(@uniform_image_point Y V g v).
+by rewrite hf hg !uniform_finite_point card_prod natrM invfM.
+Qed.
+
+Lemma itsr_full_witness_probability q p (a : 'I_q) (B : {set 'I_q})
+    (W : {set 'I_10}) (sigma : 'I_10 -> 'I_q) :
+  a \notin B -> (forall j, j \in W -> sigma j != a) ->
+  dmargin (fun z : {ffun 'I_q -> 32.-tuple byte_fin} *
+      {ffun 'I_p -> 32.-tuple byte_fin} =>
+    itsr_field_witness q p a B W sigma
+      (itsr_full_fields q z.1, itsr_full_fields p z.2))
+    (drat (enum [the finType of ({ffun 'I_q -> 32.-tuple byte_fin} *
+      {ffun 'I_p -> 32.-tuple byte_fin})%type]) :
+      {distr ({ffun 'I_q -> 32.-tuple byte_fin} *
+        {ffun 'I_p -> 32.-tuple byte_fin})%type / R}) true =
+  itsr_numeric.inv_pow2 45 ^+ #|B| * itsr_numeric.inv_pow2 13 ^+ #|W| *
+  itsr_numeric.Gamma (10 - #|W|) p.
+Proof.
+move=> ha hs.
+rewrite -(itsr_margin_comp _ _ _
+  (fun z : {ffun 'I_q -> 32.-tuple byte_fin} *
+      {ffun 'I_p -> 32.-tuple byte_fin} =>
+    (itsr_full_fields q z.1, itsr_full_fields p z.2))
+  (itsr_field_witness q p a B W sigma)).
+rewrite (itsr_product_image_uniform _ _ _ _ _ _
+  (itsr_full_fields_uniform q) (itsr_full_fields_uniform p)).
+rewrite itsr_fraction_probability.
+exact: itsr_fraction_field_witness.
 Qed.
