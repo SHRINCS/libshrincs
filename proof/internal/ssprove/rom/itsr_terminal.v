@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import itsr itsr_trace itsr_frozen_answers.
+From Shrincs.internal.ssprove.rom Require Import itsr_trace itsr_frozen_answers.
 
 Import PackageNotation games.itsr itsr_rom itsr_trace itsr_frozen_answers.
 #[local] Open Scope package_scope.

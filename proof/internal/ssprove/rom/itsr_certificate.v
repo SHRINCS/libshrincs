@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_history itsr_query_update.
+  itsr_trace itsr_history itsr_query_update.
 From mathcomp Require Import reals.
 
 Import PackageNotation games.itsr itsr_trace itsr_history itsr_query_update

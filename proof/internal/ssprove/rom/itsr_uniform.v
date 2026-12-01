@@ -90,15 +90,15 @@ Qed.
 
 Lemma itsr_fields_uniform_point (f : itsr_field_space) :
   dmargin itsr_fields (Pr_fst (kh_dN shrincs_itsr_khf)) f =
-    itsr_numeric.inv_pow2 175.
+    shrincs_itsr_bound.inv_pow2 175.
 Proof.
 rewrite itsr_output_uniform.
 rewrite (@uniform_image_point [the finType of 32.-tuple byte_fin]
   itsr_field_space itsr_fields f).
 rewrite /fiber_size itsr_fields_fibre_card card_bytes.
 have hp (a b : nat) :
-    ((expn 2 a)%:R / (expn 2 (a+b))%:R : R) = itsr_numeric.inv_pow2 b.
-{ rewrite /itsr_numeric.inv_pow2 expnD natrM invfM mulrA divff ?mul1r //.
+    ((expn 2 a)%:R / (expn 2 (a+b))%:R : R) = shrincs_itsr_bound.inv_pow2 b.
+{ rewrite /shrincs_itsr_bound.inv_pow2 expnD natrM invfM mulrA divff ?mul1r //.
   by rewrite pnatr_eq0 expn_eq0. }
 have hc : expn 256 32 = expn 2 (81+175).
 { exact: esym (expnM 2 8 32). }

@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle itsr itsr_trace heap_erasure completion completed_invariant.
+  oracle itsr_trace heap_erasure completion completed_invariant.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation games.itsr itsr_rom itsr_trace.

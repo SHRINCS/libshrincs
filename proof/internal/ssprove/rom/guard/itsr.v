@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import oracle itsr.
+From Shrincs.internal.ssprove.rom Require Import oracle.
 From mathcomp Require Import distr.
 
 Import PackageNotation games.itsr itsr_rom.

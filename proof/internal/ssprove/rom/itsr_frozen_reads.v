@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_state itsr_slot_kernel itsr_control itsr_charged
+  itsr_trace itsr_state itsr_slot_kernel itsr_control itsr_charged
   itsr_frozen itsr_image completion completed_invariant.
 From mathcomp Require Import distr.
 

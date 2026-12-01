@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_parser itsr_fibre itsr_numeric itsr_certificate
+  itsr_trace itsr_parser itsr_fibre itsr_numeric itsr_certificate
   itsr_coverage_probability itsr_witness_probability itsr_witness_count
   itsr_finite_witness itsr_terminal_witness itsr_run_state itsr_tapes
   itsr_tape_certificate itsr_probability completion.

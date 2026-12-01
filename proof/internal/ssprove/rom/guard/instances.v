@@ -10,7 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games schemes.
-From Shrincs.internal.ssprove.rom.guard Require Import smtcr smpre smud prf tcrx dspr.
+From Shrincs.internal.ssprove.rom.guard Require Import smtcr smpre smud prf tcrx itsr dspr.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.
@@ -64,6 +64,14 @@ Lemma fxmss_tcrx_rom_hash_bit_independent (p q n : nat)
     (guard_calls (tcrx_rom.HASH, (tcrx_rom.hash_input shrincs_thf, th_N shrincs_thf))
       x n answer) = 0%R.
 Proof. exact: tcrx_rom_hash_bit_independent. Qed.
+
+Lemma shrincs_itsr_rom_hash_bit_independent (p q n : nat)
+    (x : itsr_rom.hash_input shrincs_itsr_khf) (answer : bool) :
+  AdvOf (shrincs_itsr_rom_game p q)
+    (guard_calls (itsr_rom.HASH,
+      (itsr_rom.hash_input shrincs_itsr_khf, kh_N shrincs_itsr_khf))
+      x n answer) = 0%R.
+Proof. exact: itsr_rom_hash_bit_free. Qed.
 
 Lemma shrincs_fors_dspr_rom_hash_bit_independent (p q n : nat)
     (x : dspr_rom.hash_input shrincs_thf) (answer : bool) :

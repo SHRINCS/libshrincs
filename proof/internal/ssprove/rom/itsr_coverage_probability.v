@@ -37,13 +37,13 @@ Lemma itsr_Gamma_table (p : nat) (D : {set 'I_10}) (h : itsr_instance_space)
   itsr_fraction (itsr_shrincs_table p)
     (itsr_table_covered [the finType of 'I_p] [the finType of 'I_10]
       itsr_instance_space [the finType of 'I_8192] D h u) =
-  itsr_numeric.Gamma #|D| p.
+  shrincs_itsr_bound.Gamma #|D| p.
 Proof.
 have hx : (0 < #|[the finType of 'I_8192]|)%nat.
 { change (0 < #|'I_8192|)%nat; rewrite card_ord.
   change (0 < expn 2 13)%nat; by rewrite expn_gt0. }
 rewrite (itsr_table_occupancy _ _ _ _ D h u hx).
-rewrite !card_ord itsr_instance_card /itsr_numeric.Gamma big_mkord.
+rewrite !card_ord itsr_instance_card /shrincs_itsr_bound.Gamma big_mkord.
 by [].
 Qed.
 
@@ -95,7 +95,7 @@ Qed.
 
 Lemma itsr_Gamma_fields p (D : {set 'I_10}) (u : itsr_field_space) :
   itsr_fraction [the finType of {ffun 'I_p -> itsr_field_space}]
-    (itsr_fields_covered p D u) = itsr_numeric.Gamma #|D| p.
+    (itsr_fields_covered p D u) = shrincs_itsr_bound.Gamma #|D| p.
 Proof.
 have hb : bijective (itsr_transpose p).
 { exists (itsr_untranspose p);
@@ -132,7 +132,7 @@ Lemma itsr_Gamma_full_outputs p (D : {set 'I_10}) (u : itsr_field_space) :
   dmargin (fun vs => itsr_fields_covered p D u (itsr_full_fields p vs))
     (drat (enum [the finType of {ffun 'I_p -> 32.-tuple byte_fin}]) :
       {distr {ffun 'I_p -> 32.-tuple byte_fin} / R}) true =
-  itsr_numeric.Gamma #|D| p.
+  shrincs_itsr_bound.Gamma #|D| p.
 Proof.
 rewrite -itsr_margin_comp itsr_full_fields_uniform itsr_fraction_probability.
 exact: itsr_Gamma_fields.
@@ -224,7 +224,7 @@ Lemma itsr_Gamma_coverage p (x : bytes 32) :
       [seq shrincs_itsr_coordinates (vs i) | i <- enum 'I_p])
     (drat (enum [the finType of {ffun 'I_p -> 32.-tuple byte_fin}]) :
       {distr {ffun 'I_p -> 32.-tuple byte_fin} / R}) true =
-  itsr_numeric.Gamma 10 p.
+  shrincs_itsr_bound.Gamma 10 p.
 Proof.
 have he : (fun vs : {ffun 'I_p -> 32.-tuple byte_fin} =>
     itsr_covered 10 (shrincs_itsr_coordinates x)

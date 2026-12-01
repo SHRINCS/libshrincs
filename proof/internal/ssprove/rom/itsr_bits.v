@@ -12,7 +12,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_parser itsr_numeric itsr_checks itsr_queries
+  itsr_trace itsr_parser itsr_numeric itsr_checks itsr_queries
   itsr_charged itsr_entries itsr_mixture completion completed_coupling
   completed_invariant.
 From mathcomp Require Import reals distr realsum.

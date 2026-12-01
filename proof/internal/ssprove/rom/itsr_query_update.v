@@ -12,7 +12,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_registers itsr_queries itsr_history completion completed_invariant.
+  itsr_trace itsr_registers itsr_queries itsr_history completion completed_invariant.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation games.itsr itsr_rom itsr_trace itsr_registers itsr_queries itsr_history.

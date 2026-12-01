@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_entries itsr_charged itsr_queries itsr_checks
+  itsr_trace itsr_entries itsr_charged itsr_queries itsr_checks
   itsr_frozen itsr_frozen_reads itsr_frozen_values itsr_frozen_answers
   itsr_read_classification itsr_query_update itsr_terminal
   completion completed_invariant.

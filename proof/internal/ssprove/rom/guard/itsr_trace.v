@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle itsr itsr_trace itsr_queries itsr_checks itsr_charged.
+  oracle itsr_trace itsr_queries itsr_checks itsr_charged.
 From mathcomp Require Import distr.
 
 Import PackageNotation games.itsr itsr_rom itsr_trace itsr_queries

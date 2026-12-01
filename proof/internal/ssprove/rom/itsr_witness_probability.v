@@ -160,7 +160,7 @@ Lemma itsr_fraction_direct_fields q (a : 'I_q) (B : {set 'I_q})
   a \notin B -> (forall j, j \in W -> sigma j != a) ->
   itsr_fraction [the finType of {ffun 'I_q -> itsr_field_space}]
     (itsr_direct_fields q a B W sigma) =
-  itsr_numeric.inv_pow2 45 ^+ #|B| * itsr_numeric.inv_pow2 13 ^+ #|W|.
+  shrincs_itsr_bound.inv_pow2 45 ^+ #|B| * shrincs_itsr_bound.inv_pow2 13 ^+ #|W|.
 Proof.
 move=> ha hs.
 have hb : bijective (itsr_transpose q).
@@ -187,14 +187,14 @@ Lemma itsr_fraction_field_witness q p (a : 'I_q) (B : {set 'I_q})
   itsr_fraction [the finType of
     ({ffun 'I_q -> itsr_field_space} * {ffun 'I_p -> itsr_field_space})%type]
     (itsr_field_witness q p a B W sigma) =
-  itsr_numeric.inv_pow2 45 ^+ #|B| * itsr_numeric.inv_pow2 13 ^+ #|W| *
-  itsr_numeric.Gamma (10 - #|W|) p.
+  shrincs_itsr_bound.inv_pow2 45 ^+ #|B| * shrincs_itsr_bound.inv_pow2 13 ^+ #|W| *
+  shrincs_itsr_bound.Gamma (10 - #|W|) p.
 Proof.
 move=> ha hs.
 rewrite /itsr_field_witness.
 rewrite (itsr_fraction_constant_section _ _ (itsr_direct_fields q a B W sigma)
   (fun us : {ffun 'I_q -> itsr_field_space} => itsr_fields_covered p (~: W) (us a))
-  (itsr_numeric.Gamma (10 - #|W|) p)).
+  (shrincs_itsr_bound.Gamma (10 - #|W|) p)).
 - move=> us; by rewrite itsr_Gamma_fields cardsCs card_ord setCK.
 - by rewrite (itsr_fraction_direct_fields q a B W sigma ha hs).
 Qed.
@@ -231,8 +231,8 @@ Lemma itsr_full_witness_probability q p (a : 'I_q) (B : {set 'I_q})
       {ffun 'I_p -> 32.-tuple byte_fin})%type]) :
       {distr ({ffun 'I_q -> 32.-tuple byte_fin} *
         {ffun 'I_p -> 32.-tuple byte_fin})%type / R}) true =
-  itsr_numeric.inv_pow2 45 ^+ #|B| * itsr_numeric.inv_pow2 13 ^+ #|W| *
-  itsr_numeric.Gamma (10 - #|W|) p.
+  shrincs_itsr_bound.inv_pow2 45 ^+ #|B| * shrincs_itsr_bound.inv_pow2 13 ^+ #|W| *
+  shrincs_itsr_bound.Gamma (10 - #|W|) p.
 Proof.
 move=> ha hs.
 rewrite -(itsr_margin_comp _ _ _

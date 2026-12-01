@@ -11,7 +11,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import itsr itsr_trace.
+From Shrincs.internal.ssprove.rom Require Import itsr_trace.
 
 Import itsr_rom itsr_trace.
 

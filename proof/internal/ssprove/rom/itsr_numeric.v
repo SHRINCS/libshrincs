@@ -10,6 +10,7 @@
     The SHRINCS parameters are h=45, k=10, t=2^13 and |K|=2^128. *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
+From Shrincs Require Export schemes.
 From mathcomp Require Import reals distr realsum.
 
 Import GRing.Theory Num.Theory Order.POrderTheory.
@@ -17,29 +18,7 @@ Import GRing.Theory Num.Theory Order.POrderTheory.
 
 Module itsr_numeric.
 
-Definition inv_pow2 n : Axioms.R := ((2 ^ n)%nat)%:R^-1.
-
-Fixpoint stirling2 (v m : nat) : nat :=
-  match v, m with
-  | 0, 0 => 1%nat
-  | 0, _ => 0%nat
-  | _, 0 => 0%nat
-  | v'.+1, m'.+1 => (m'.+1 * stirling2 v' m'.+1 + stirling2 v' m')%nat
-  end.
-
-Definition Gamma (j p : nat) : Axioms.R :=
-  \sum_(0 <= g < p.+1)
-    ('C(p, g))%:R * inv_pow2 45 ^+ g * (1 - inv_pow2 45) ^+ (p - g) *
-    (1 - (1 - inv_pow2 13) ^+ g) ^+ j.
-
-Definition A (m p : nat) : Axioms.R :=
-  \sum_(m <= v < 11)
-    ('C(10, v) * m`! * stirling2 v m)%:R * inv_pow2 (13 * v)%nat *
-    Gamma (10 - v) p.
-
-Definition Pull (d p : nat) : Axioms.R :=
-  d.+1%:R * \sum_(1 <= m < (minn 10 (minn d p)).+1)
-    ('C(d, m) * p ^_ m)%:R * inv_pow2 (173 * m)%nat * A m p.
+Export shrincs_itsr_bound.
 
 Definition shared_bound (p q : nat) : Axioms.R :=
   if q is d.+1 then q%:R * Gamma 10 p + Pull d p else 0.
@@ -103,6 +82,16 @@ Proof. by rewrite /Pull !minn0 big_geq // mulr0. Qed.
 
 Lemma shared_bound_zero p : shared_bound p 0 = 0.
 Proof. by []. Qed.
+
+(** Natural subtraction and the empty pull sum give one expression even
+    at q=0: both shared_bound and 0 * Gamma(10,p) + Pull(0,p) are zero. *)
+Lemma shared_boundE p q :
+  shared_bound p q = q%:R * Gamma 10 p + Pull (q - 1) p.
+Proof.
+case: q => [|d].
+- by rewrite /shared_bound sub0n Pull_no_direct mul0r addr0.
+- by rewrite /shared_bound subn1.
+Qed.
 
 Lemma Gamma_zero_positions p : Gamma 0 p = 1.
 Proof.

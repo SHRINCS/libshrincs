@@ -12,7 +12,7 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import byte_sampling.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_history itsr_queries itsr_checks itsr_frozen
+  itsr_trace itsr_history itsr_queries itsr_checks itsr_frozen
   itsr_classification itsr_check_classification itsr_terminal itsr_terminal_checks
   itsr_frozen_answers itsr_query_update itsr_tapes itsr_tape_certificate
   completion completed_invariant.

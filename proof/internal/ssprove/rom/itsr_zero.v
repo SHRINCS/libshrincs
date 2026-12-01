@@ -11,7 +11,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import itsr nominal_extra.
+From Shrincs.internal.ssprove.rom Require Import nominal_extra.
 From Shrincs.internal.ssprove.rom.guard Require Import itsr.
 From mathcomp Require Import reals distr realsum.
 

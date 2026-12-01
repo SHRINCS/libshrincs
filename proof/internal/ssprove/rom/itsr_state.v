@@ -9,7 +9,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.rom Require Import itsr itsr_trace itsr_table.
+From Shrincs.internal.ssprove.rom Require Import itsr_trace itsr_table.
 
 Import PackageNotation games.itsr itsr_rom itsr_trace itsr_table.
 #[local] Open Scope package_scope.

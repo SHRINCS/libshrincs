@@ -12,7 +12,7 @@ From Shrincs.internal.ssprove.lib.toolkit Require Import
   probability sample_seq byte_sampling fill_avoid fill_exchange.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_state itsr_slots itsr_slot_kernel
+  itsr_trace itsr_state itsr_slots itsr_slot_kernel
   itsr_uniform itsr_occupancy itsr_coverage_probability.
 From mathcomp Require Import reals distr realsum.
 

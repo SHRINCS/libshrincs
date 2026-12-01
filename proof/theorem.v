@@ -270,7 +270,7 @@ Proof. exact HashProof.sha256_c_correct. Qed.
     These are separate random-function models of the primitive games.
     They do not replace the concrete functions in the full-scheme theorem
     above. HASH and evaluating CHECK calls share q; EVAL outside the
-    reserved class is free. The target cap p does not occur in the bounds.
+    reserved class is free. Only the ITSR bound depends on the target cap p.
     PRF and PRF_msg use independent keyed random functions. *)
 
 From Shrincs.internal.ssprove.rom Require Import
@@ -318,6 +318,28 @@ Theorem shrincs_tcrx_rom_bound :
 Proof.
 move=> C partner p q A partnerK partnerC.
 exact (tcrx_instances.shrincs_tcrx_rom_bound C partner partnerK partnerC p q A).
+Qed.
+
+From Shrincs.internal.ssprove.rom Require Import itsr_parser itsr_numeric
+  itsr_security.
+
+(** The parser pin connects the full-output ROM experiment to the concrete
+    stateless message hash. Subtraction is natural; Pull(0,p)=0, so q=0
+    gives the zero bound, as enforced by the terminal check's budget. *)
+Theorem shrincs_itsr_rom_bound :
+  (forall R m, shrincs_itsr_g R m =
+    shrincs_itsr_parse m (kh_eval shrincs_itsr_khf R m))
+  /\
+  (forall (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (itsr_rom.I_ITSR_rom shrincs_itsr_khf) A_export A ->
+    AdvOf (shrincs_itsr_rom_game p q) A <=
+      q%:R * shrincs_itsr_bound.Gamma 10 p + shrincs_itsr_bound.Pull (q - 1) p).
+Proof.
+split.
+- exact itsr_parser.shrincs_itsr_parse_pin.
+- move=> p q A hA.
+  rewrite -itsr_numeric.shared_boundE.
+  exact (itsr_security.shrincs_itsr_rom_bound p q A hA).
 Qed.
 
 Theorem shrincs_fors_dspr_rom_bound :

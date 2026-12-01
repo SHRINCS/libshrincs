@@ -13,7 +13,7 @@ From Shrincs.internal.ssprove.lib.toolkit Require Import lossless.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.rom Require Import
   itsr_average itsr_union itsr_probability itsr_numeric itsr_tapes itsr_trace
-  itsr itsr_parser itsr_tape_bridge completion.
+  itsr_parser itsr_tape_bridge completion.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation games.itsr itsr_rom itsr_trace itsr_tapes itsr_tape_bridge

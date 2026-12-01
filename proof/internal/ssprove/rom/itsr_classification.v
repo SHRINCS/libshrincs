@@ -11,7 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr itsr_trace itsr_table itsr_query_update.
+  itsr_trace itsr_table itsr_query_update.
 
 Import PackageNotation games.itsr itsr_rom itsr_trace itsr_table itsr_query_update.
 #[local] Open Scope package_scope.

@@ -56,7 +56,7 @@ Definition itsr_surjective (I X : finType) (f : {ffun I -> X}) :=
 
 Lemma itsr_sum_surjections (I X : finType) (c : R) :
   (\sum_(f : {ffun I -> X} | itsr_surjective I X f) c) =
-  (factorial (#|X|) * itsr_numeric.stirling2 (#|I|) (#|X|))%:R * c.
+  (factorial (#|X|) * shrincs_itsr_bound.stirling2 (#|I|) (#|X|))%:R * c.
 Proof.
 rewrite sumr_const -mulr_natl.
 congr (_ * _); congr (_%:R).
@@ -64,30 +64,30 @@ exact: itsr_surjection_count.
 Qed.
 
 Lemma itsr_inv_pow2_mul n m :
-  itsr_numeric.inv_pow2 n ^+ m = itsr_numeric.inv_pow2 (n * m)%nat.
-Proof. by rewrite /itsr_numeric.inv_pow2 exprVn -natrX -expnM. Qed.
+  shrincs_itsr_bound.inv_pow2 n ^+ m = shrincs_itsr_bound.inv_pow2 (n * m)%nat.
+Proof. by rewrite /shrincs_itsr_bound.inv_pow2 exprVn -natrX -expnM. Qed.
 
 Lemma itsr_inv_pow2_add n m :
-  itsr_numeric.inv_pow2 n * itsr_numeric.inv_pow2 m =
-  itsr_numeric.inv_pow2 (n + m)%nat.
-Proof. by rewrite /itsr_numeric.inv_pow2 -invfM -natrM -expnD. Qed.
+  shrincs_itsr_bound.inv_pow2 n * shrincs_itsr_bound.inv_pow2 m =
+  shrincs_itsr_bound.inv_pow2 (n + m)%nat.
+Proof. by rewrite /shrincs_itsr_bound.inv_pow2 -invfM -natrM -expnD. Qed.
 
 Definition itsr_assignment_sum q p (B : {set 'I_q}) :=
   \sum_(W : {set 'I_10} | (#|B| <= #|W|)%nat)
   \sum_(s : {ffun itsr_set_type _ W -> itsr_set_type _ B} |
     itsr_surjective _ _ s)
-  itsr_numeric.inv_pow2 13 ^+ #|W| * itsr_numeric.Gamma (10 - #|W|) p.
+  shrincs_itsr_bound.inv_pow2 13 ^+ #|W| * shrincs_itsr_bound.Gamma (10 - #|W|) p.
 
 Lemma itsr_assignment_sumE q p (B : {set 'I_q}) :
-  itsr_assignment_sum q p B = itsr_numeric.A #|B| p.
+  itsr_assignment_sum q p B = shrincs_itsr_bound.A #|B| p.
 Proof.
 rewrite /itsr_assignment_sum.
 under eq_bigr do
   rewrite itsr_sum_surjections !itsr_set_type_card itsr_inv_pow2_mul.
 rewrite (itsr_sum_large_sets [the finType of 'I_10] (#|B|)
-  (fun v => (factorial (#|B|) * itsr_numeric.stirling2 v (#|B|))%:R *
-    (itsr_numeric.inv_pow2 (13 * v)%nat * itsr_numeric.Gamma (10-v) p))).
-rewrite card_ord /itsr_numeric.A.
+  (fun v => (factorial (#|B|) * shrincs_itsr_bound.stirling2 v (#|B|))%:R *
+    (shrincs_itsr_bound.inv_pow2 (13 * v)%nat * shrincs_itsr_bound.Gamma (10-v) p))).
+rewrite card_ord /shrincs_itsr_bound.A.
 apply: eq_bigr => v _.
 by rewrite !natrM !mulrA.
 Qed.
@@ -96,12 +96,12 @@ Definition itsr_witness_sum d p :=
   \sum_(1 <= m < (minn 10 (minn d p)).+1)
   \sum_(a : 'I_d.+1)
   \sum_(B : {set 'I_d.+1} | (a \notin B) && (#|B| == m))
-  (p ^_ m)%:R * itsr_numeric.inv_pow2 128 ^+ m *
-    itsr_numeric.inv_pow2 45 ^+ m * itsr_assignment_sum d.+1 p B.
+  (p ^_ m)%:R * shrincs_itsr_bound.inv_pow2 128 ^+ m *
+    shrincs_itsr_bound.inv_pow2 45 ^+ m * itsr_assignment_sum d.+1 p B.
 
-Lemma itsr_witness_sumE d p : itsr_witness_sum d p = itsr_numeric.Pull d p.
+Lemma itsr_witness_sumE d p : itsr_witness_sum d p = shrincs_itsr_bound.Pull d p.
 Proof.
-rewrite /itsr_witness_sum /itsr_numeric.Pull mulr_sumr.
+rewrite /itsr_witness_sum /shrincs_itsr_bound.Pull mulr_sumr.
 apply: eq_bigr => m _.
 under eq_bigr => a _.
   under eq_bigr => B /andP [ha /eqP hB].
@@ -112,10 +112,10 @@ over.
 rewrite sumr_const -mulr_natl card_ord.
 congr (_ * _).
 rewrite !natrM.
-have hpw : itsr_numeric.inv_pow2 128 ^+ m * itsr_numeric.inv_pow2 45 ^+ m =
-    itsr_numeric.inv_pow2 (173 * m)%nat.
+have hpw : shrincs_itsr_bound.inv_pow2 128 ^+ m * shrincs_itsr_bound.inv_pow2 45 ^+ m =
+    shrincs_itsr_bound.inv_pow2 (173 * m)%nat.
 { rewrite -exprMn itsr_inv_pow2_add itsr_inv_pow2_mul.
   by []. }
-rewrite -!mulrA [itsr_numeric.inv_pow2 128 ^+ m * _]mulrA hpw.
+rewrite -!mulrA [shrincs_itsr_bound.inv_pow2 128 ^+ m * _]mulrA hpw.
 by [].
 Qed.

@@ -573,6 +573,75 @@ Definition shrincs_itsr_game (q : nat) :=
   itsr.ITSR_game shrincs_itsr_khf shrincs_itsr_entry
     shrincs_itsr_g q.
 
+(** The pure parser retains the public-key context in each entry and uses
+    the same digest slicing as the concrete stateless message hash. *)
+Definition shrincs_itsr_digest (digest : bytes 32) :
+    Bytes FORS_DIGEST_SIZE * UInt64 * UInt32 :=
+  let fors_digest := slice digest 0 FORS_DIGEST_SIZE in
+  let tree_bytes := slice digest FORS_DIGEST_SIZE SPHX_DIGEST_TREE_INDEX_SIZE in
+  let leaf_bytes := slice digest (FORS_DIGEST_SIZE + SPHX_DIGEST_TREE_INDEX_SIZE)
+    SPHX_DIGEST_LEAF_INDEX_SIZE in
+  let tree := wrepr U64 (Z.modulo (wunsigned (int_from_bytes U64 tree_bytes))
+    (Z.pow 2 (Z.of_nat SPHX_TREE_INDEX_BITS))) in
+  let leaf := wrepr U32 (Z.modulo (wunsigned (int_from_bytes U32 leaf_bytes))
+    (Z.pow 2 (Z.of_nat SPHX_XMSS_HEIGHT))) in
+  (fors_digest, tree, leaf).
+
+Definition shrincs_itsr_parse
+    (m : bytes 16 * (bytes 16 * seq UInt8)) (digest : bytes 32) :
+    {fset shrincs_itsr_entry} :=
+  let: (md, tree, leaf) := shrincs_itsr_digest digest in
+  let I := (Z.to_nat (wunsigned tree) * 512 + Z.to_nat (wunsigned leaf))%nat in
+  fset [seq (m.1, m.2.1, I, j, nth 0%nat (base_2b md 13 10) j)
+    | j <- iota 0 10].
+
+(** H_msg_sl is an independent random function. HASH returns all 32 bytes;
+    the terminal ICHECK parses its candidate and the logged challenge pairs. *)
+Definition shrincs_itsr_rom_game p q :=
+  itsr_rom.ITSR_rom shrincs_itsr_khf shrincs_itsr_entry shrincs_itsr_parse p q.
+
+(** Exact classical ITSR terms at h=45, k=10, t=2^13 and |K|=2^128.
+    Negative powers below are reciprocals of positive natural powers. *)
+From mathcomp Require Import reals distr realsum.
+
+Module shrincs_itsr_bound.
+
+#[local] Open Scope ring_scope.
+
+(** inv_pow2(n) = 1 / 2^n, computed in the real carrier. *)
+Definition inv_pow2 n : Axioms.R := ((2 ^ n)%nat)%:R^-1.
+
+(** S2(v,m) counts partitions of v positions into m nonempty blocks. *)
+Fixpoint stirling2 (v m : nat) : nat :=
+  match v, m with
+  | 0, 0 => 1%nat
+  | 0, _ => 0%nat
+  | _, 0 => 0%nat
+  | v'.+1, m'.+1 => (m'.+1 * stirling2 v' m'.+1 + stirling2 v' m')%nat
+  end.
+
+(** Gamma(j,p) = sum_{g=0}^p C(p,g) 2^(-45g)
+    (1-2^-45)^(p-g) (1-(1-2^-13)^g)^j. *)
+Definition Gamma (j p : nat) : Axioms.R :=
+  \sum_(0 <= g < p.+1)
+    ('C(p, g))%:R * inv_pow2 45 ^+ g * (1 - inv_pow2 45) ^+ (p - g) *
+    (1 - (1 - inv_pow2 13) ^+ g) ^+ j.
+
+(** A(m,p) = sum_{v=m}^10 C(10,v) m! S2(v,m) 2^(-13v)
+    Gamma(10-v,p). *)
+Definition A (m p : nat) : Axioms.R :=
+  \sum_(m <= v < 11)
+    ('C(10, v) * m`! * stirling2 v m)%:R * inv_pow2 (13 * v)%nat *
+    Gamma (10 - v) p.
+
+(** Pull(d,p) = (d+1) sum_{m=1}^{min(10,d,p)} C(d,m) (p)_m
+    2^(-173m) A(m,p), where (p)_m is the falling factorial. *)
+Definition Pull (d p : nat) : Axioms.R :=
+  d.+1%:R * \sum_(1 <= m < (minn 10 (minn d p)).+1)
+    ('C(d, m) * p ^_ m)%:R * inv_pow2 (173 * m)%nat * A m p.
+
+End shrincs_itsr_bound.
+
 (* ------------------------------------------------------------------ *)
 (** ** DSPR at the FORS leaf class *)
 
