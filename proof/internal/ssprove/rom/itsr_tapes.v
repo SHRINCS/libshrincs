@@ -115,4 +115,80 @@ rewrite tape_sequence_uniform dlet_dmargin_ext.
 by [].
 Qed.
 
+Lemma fold_map_away (K D : choice_type) (xs : seq (K * D)) (m : chMap K D) x :
+  x \notin unzip1 xs ->
+  getm (foldl (fun m kv => setm m kv.1 kv.2) m xs) x = getm m x.
+Proof.
+elim: xs m => [|[k v] xs ih] m //=.
+rewrite in_cons negb_or => /andP [hx hs].
+by rewrite ih // setmE (negbTE hx).
+Qed.
+
+Lemma fold_zip_nth (K D : choice_type) (js : seq K) (ys : seq D)
+    (m : chMap K D) (x0 : K) (y0 : D) i :
+  size js = size ys -> uniq js -> (i < size js)%nat ->
+  getm (foldl (fun m kv => setm m kv.1 kv.2) m (zip js ys)) (nth x0 js i) =
+  Some (nth y0 ys i).
+Proof.
+elim: js ys i m => [|j js ih] [|y ys] i m //=.
+move=> [he] /andP [hj hu].
+case: i => [|i] hi /=.
+- rewrite fold_map_away.
+  + by rewrite unzip1_zip ?he //.
+  + by rewrite setmE eqxx.
+- exact: ih he hu hi.
+Qed.
+
+Lemma all_slots_direct_nth p q (i : 'I_q) s :
+  nth s (all_slots p q) i = direct_slot i.
+Proof.
+rewrite /all_slots nth_cat size_map size_iota ltn_ord.
+rewrite (nth_map 0%nat) ?size_iota ?ltn_ord //.
+by rewrite nth_iota ?ltn_ord // add0n.
+Qed.
+
+Lemma all_slots_challenge_nth p q (j : 'I_p) s :
+  nth s (all_slots p q) (q+j)%nat = challenge_slot j.
+Proof.
+rewrite /all_slots nth_cat size_map size_iota ltnNge leq_addr addKn /=.
+rewrite (nth_map 0%nat) ?size_iota ?ltn_ord //.
+by rewrite nth_iota ?ltn_ord // add0n.
+Qed.
+
+Lemma all_slots_size p q : size (all_slots p q) = (q+p)%nat.
+Proof. by rewrite /all_slots size_cat !size_map !size_iota. Qed.
+
+Lemma pack_tape_direct p q (us : {ffun 'I_q -> 32.-tuple byte_fin}) vs (i : 'I_q) :
+  getm (pack_tape p q us vs) (direct_slot i) = Some (us i).
+Proof.
+have hs : size (all_slots p q) =
+  size (tval (tuple_of_finfun us) ++ tval (tuple_of_finfun vs)).
+{ by rewrite all_slots_size size_cat !size_tuple. }
+have hi : (i < size (all_slots p q))%nat.
+{ rewrite all_slots_size; exact: leq_trans (ltn_ord i) (leq_addr _ _). }
+have he := fold_zip_nth slot (kh_N shrincs_itsr_khf) (all_slots p q)
+  (tval (tuple_of_finfun us) ++ tval (tuple_of_finfun vs)) emptym
+  (direct_slot 0) (us i) i hs (all_slots_unique p q) hi.
+rewrite all_slots_direct_nth nth_cat size_tuple ltn_ord
+  -tnth_nth /tuple_of_finfun tnth_mktuple in he.
+exact he.
+Qed.
+
+Lemma pack_tape_challenge p q us (vs : {ffun 'I_p -> 32.-tuple byte_fin}) (j : 'I_p) :
+  getm (pack_tape p q us vs) (challenge_slot j) = Some (vs j).
+Proof.
+have hs : size (all_slots p q) =
+  size (tval (tuple_of_finfun us) ++ tval (tuple_of_finfun vs)).
+{ by rewrite all_slots_size size_cat !size_tuple. }
+have hj : ((q+j)%nat < size (all_slots p q))%nat.
+{ by rewrite all_slots_size ltn_add2l ltn_ord. }
+have he := fold_zip_nth slot (kh_N shrincs_itsr_khf) (all_slots p q)
+  (tval (tuple_of_finfun us) ++ tval (tuple_of_finfun vs)) emptym
+  (direct_slot 0) (vs j) (q+j)%nat hs (all_slots_unique p q) hj.
+have hcmp : ((q+j)%nat < q)%nat = false by rewrite ltnNge leq_addr.
+rewrite all_slots_challenge_nth nth_cat size_tuple hcmp addKn
+  -tnth_nth /tuple_of_finfun tnth_mktuple in he.
+exact he.
+Qed.
+
 End itsr_tapes.
