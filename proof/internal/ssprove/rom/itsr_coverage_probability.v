@@ -11,7 +11,8 @@
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import byte_sampling.
 From Shrincs.internal.ssprove.rom Require Import
-  itsr_fibre itsr_uniform itsr_numeric itsr_occupancy.
+  itsr_fibre itsr_uniform itsr_numeric itsr_occupancy itsr_parser itsr_coverage.
+From Shrincs Require Import spec games schemes.
 From mathcomp Require Import reals distr realsum.
 
 Import GRing.Theory Num.Theory Order.POrderTheory.
@@ -135,4 +136,100 @@ Lemma itsr_Gamma_full_outputs p (D : {set 'I_10}) (u : itsr_field_space) :
 Proof.
 rewrite -itsr_margin_comp itsr_full_fields_uniform itsr_fraction_probability.
 exact: itsr_Gamma_fields.
+Qed.
+
+Definition itsr_instance_nat (h : itsr_instance_space) :=
+  ((h.1 : nat) * 512 + (h.2 : nat))%nat.
+
+Lemma itsr_instance_nat_inj : injective itsr_instance_nat.
+Proof.
+move=> [xt xl] [yt yl] he.
+have hq := congr1 (fun n : nat => (n %/ 512)%nat) he.
+have hr := congr1 (fun n : nat => (n %% 512)%nat) he.
+rewrite /itsr_instance_nat /= !divnMDl // !divn_small ?ltn_ord // in hq.
+rewrite !addn0 in hq.
+rewrite /itsr_instance_nat /= !modnMDl !modn_small ?ltn_ord // in hr.
+congr (_, _); exact: val_inj.
+Qed.
+
+Definition itsr_coordinates_of_fields (u : itsr_field_space) : itsr_digest :=
+  (itsr_instance_nat u.1, [seq nat_of_ord i | i <- tval u.2]).
+
+Lemma itsr_coordinate_fields_pin x :
+  itsr_coordinates_of_fields (itsr_fields x) = shrincs_itsr_coordinates x.
+Proof.
+rewrite /itsr_coordinates_of_fields (itsr_fields_pin x).2.2.
+change (((itsr_tree x * 512 + itsr_leaf x)%nat, itsr_fors x) =
+  shrincs_itsr_coordinates x).
+rewrite /itsr_tree /itsr_leaf /itsr_fors /shrincs_itsr_coordinates.
+by case: (shrincs_itsr_digest x) => [[md tree] leaf].
+Qed.
+
+Lemma itsr_field_nth (u : itsr_field_space) (j : 'I_10) :
+  nth 0%nat [seq nat_of_ord i | i <- tval u.2] j = nat_of_ord (tnth u.2 j).
+Proof.
+rewrite (nth_map (inord 0 : 'I_8192)) ?size_tuple ?ltn_ord //.
+by rewrite -(tnth_nth _ _ j).
+Qed.
+
+Lemma itsr_match_fields (u v : itsr_field_space) (j : 'I_10) :
+  itsr_match (itsr_coordinates_of_fields u) (itsr_coordinates_of_fields v) j =
+  ((v.1 == u.1) && (tnth v.2 j == tnth u.2 j)).
+Proof.
+rewrite /itsr_match /itsr_coordinate /itsr_coordinates_of_fields /=.
+rewrite (inj_eq itsr_instance_nat_inj) !itsr_field_nth.
+by rewrite eqE.
+Qed.
+
+Lemma itsr_covered_fields p (u : itsr_field_space)
+    (vs : {ffun 'I_p -> itsr_field_space}) :
+  itsr_covered 10 (itsr_coordinates_of_fields u)
+    [seq itsr_coordinates_of_fields (vs i) | i <- enum 'I_p] =
+  itsr_fields_covered p setT u vs.
+Proof.
+apply/idP/idP.
+- move/allP=> hc; apply/forallP=> j.
+  rewrite inE /=.
+  have hj : (j : nat) \in iota 0 10 by rewrite mem_iota leq0n add0n ltn_ord.
+  have /hasP [v /mapP [i hi ->] hm] := hc j hj.
+  apply/existsP; exists i.
+  by move: hm; rewrite itsr_match_fields.
+- move/forallP=> hc; apply/allP=> j.
+  rewrite mem_iota leq0n add0n /= => hj.
+  have hh := hc (Ordinal hj).
+  rewrite inE /= in hh.
+  have /existsP [i hm] := hh.
+  apply/hasP; exists (itsr_coordinates_of_fields (vs i)).
+  + apply/mapP; exists i; first exact: mem_enum.
+    by [].
+  + rewrite (itsr_match_fields u (vs i) (Ordinal hj)); exact hm.
+Qed.
+
+Lemma itsr_covered_full_fields p (x : bytes 32)
+    (vs : {ffun 'I_p -> 32.-tuple byte_fin}) :
+  itsr_covered 10 (shrincs_itsr_coordinates x)
+    [seq shrincs_itsr_coordinates (vs i) | i <- enum 'I_p] =
+  itsr_fields_covered p setT (itsr_fields x) (itsr_full_fields p vs).
+Proof.
+rewrite -(itsr_covered_fields p (itsr_fields x) (itsr_full_fields p vs))
+  itsr_coordinate_fields_pin.
+congr (itsr_covered _ _ _).
+apply: eq_map => i.
+by rewrite /itsr_full_fields ffunE itsr_coordinate_fields_pin.
+Qed.
+
+Lemma itsr_Gamma_coverage p (x : bytes 32) :
+  dmargin (fun vs : {ffun 'I_p -> 32.-tuple byte_fin} =>
+    itsr_covered 10 (shrincs_itsr_coordinates x)
+      [seq shrincs_itsr_coordinates (vs i) | i <- enum 'I_p])
+    (drat (enum [the finType of {ffun 'I_p -> 32.-tuple byte_fin}]) :
+      {distr {ffun 'I_p -> 32.-tuple byte_fin} / R}) true =
+  itsr_numeric.Gamma 10 p.
+Proof.
+have he : (fun vs : {ffun 'I_p -> 32.-tuple byte_fin} =>
+    itsr_covered 10 (shrincs_itsr_coordinates x)
+      [seq shrincs_itsr_coordinates (vs i) | i <- enum 'I_p]) =
+    (fun vs => itsr_fields_covered p setT (itsr_fields x) (itsr_full_fields p vs)).
+{ apply functional_extensionality => vs; exact: itsr_covered_full_fields. }
+by rewrite he itsr_Gamma_full_outputs cardsT card_ord.
 Qed.
