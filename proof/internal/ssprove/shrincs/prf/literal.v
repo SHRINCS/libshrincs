@@ -40,6 +40,8 @@ move=> hv.
 rewrite /shrincs_prf_public_key (shrincs_prf_stateful_root pp sp.1 sp.2 ks hv)
   shrincs_fxmss_node_adapter.
 rewrite /shrincs_keygen.
+have [hshape hdepth _] := shrincs_fxmss_rom_structure_valid (sp, zeros 16) hv.
+rewrite hshape hdepth.
 have [hks hkp hpp] := shrincs_fxmss_rom_public_key_slices ks kp pp.
 rewrite hks hkp hpp.
 have hsl := shrincs_prf_stateless_root_real pp sp.1 sp.2 ks.
@@ -61,13 +63,9 @@ change (nth (uint U8 0)
   [tuple if sp.1 then FXMSS_SHAPE_BALANCED else FXMSS_SHAPE_UNBALANCED; uint U8 sp.2] 1)
   with (uint U8 sp.2).
 change (uint U8 FXMSS_HEIGHT) with (uint U8 255).
-have hshape : (((if sp.1 then FXMSS_SHAPE_BALANCED else FXMSS_SHAPE_UNBALANCED)
-  == FXMSS_SHAPE_UNBALANCED) ||
-  ((if sp.1 then FXMSS_SHAPE_BALANCED else FXMSS_SHAPE_UNBALANCED)
-  == FXMSS_SHAPE_BALANCED))%B = true by case: sp.1.
 have hbal : ((if sp.1 then FXMSS_SHAPE_BALANCED else FXMSS_SHAPE_UNBALANCED)
   == FXMSS_SHAPE_BALANCED) = sp.1 by case: sp.1.
-rewrite hshape hbal.
+rewrite hbal.
 case hf: fxmss_node => [sf|]; last reflexivity.
 clearbody sl.
 have [_ hs hf'] := shrincs_fxmss_rom_public_key_slices pp sl sf.

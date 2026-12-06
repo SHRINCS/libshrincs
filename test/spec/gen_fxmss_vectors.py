@@ -17,7 +17,7 @@ from pathlib import Path
 
 from gen_vectors import Writer
 
-PINNED_COMMIT = "4fe68e3a68fd58be6b0e19436ff6fb7a3357a291"
+PINNED_COMMIT = "0dc3bf328c2e20527e726a8b09f76b4613740c7e"
 
 
 def committed(repository, path):
@@ -96,8 +96,8 @@ def generate(repository):
                 ("message", b"hello"), ("ctx", ctx), ("seckey", sk),
                 ("state", "none" if state is None else str(state)),
             ], None)
-        case("official public key extraction", "shrincs_extract_pubkey", [("seckey", sk)],
-             s.shrincs_extract_pubkey(sk))
+        case("official public key extraction", "shrincs_pubkey_from_seckey", [("seckey", sk)],
+             s.shrincs_pubkey_from_seckey(sk))
 
         return w, fingerprints
 

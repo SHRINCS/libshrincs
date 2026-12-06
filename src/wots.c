@@ -20,15 +20,15 @@ enum {
     WOTS_C_CHAINS_SIZE = WOTS_C_CHAIN_COUNT * N, /* 32 * 16 = 512 */
 
     /* The H_grind preimage:
-         pk_seed(16) || zeros(48) || ADRS[0..10) || digest(32) || zeros(4) || counter(2). */
+         pk_seed(16) || zeros(48) || ADRS[0..10) || digest(32) || zeros(8) || counter(2). */
     GRIND_ADRS_PREFIX = 10, /* height + index + type */
-    GRIND_PAD = 4,
+    GRIND_PAD = 8,
     GRIND_AT_PAD = N,                                          /* 16 */
     GRIND_AT_ADRS = GRIND_AT_PAD + SHRINCS_THASH_PKSEED_PAD,   /* 64 */
     GRIND_AT_DIGEST = GRIND_AT_ADRS + GRIND_ADRS_PREFIX,       /* 74 */
     GRIND_AT_ZEROS = GRIND_AT_DIGEST + SHRINCS_WOTS_MSG_BYTES, /* 106 */
-    GRIND_AT_COUNTER = GRIND_AT_ZEROS + GRIND_PAD,             /* 110 */
-    GRIND_BYTES = GRIND_AT_COUNTER + COUNTER_BYTES             /* 112 */
+    GRIND_AT_COUNTER = GRIND_AT_ZEROS + GRIND_PAD,             /* 114 */
+    GRIND_BYTES = GRIND_AT_COUNTER + COUNTER_BYTES             /* 116 */
 };
 
 _Static_assert(SHRINCS_WOTS_PK_BYTES == N, "pk == n");
@@ -67,7 +67,7 @@ static void shrincs_wots_c_f(uint8_t out[N],
 }
 
 /* H_grind(pk_seed, WotsCGrind(node_height, node_index), digest, counter) =
-     SHA256(pk_seed || zeros(48) || ADRS[0..10) || digest || zeros(4)
+     SHA256(pk_seed || zeros(48) || ADRS[0..10) || digest || zeros(8)
             || counter.to_bytes(2))[:16].
    counter is below 2**16. */
 static void shrincs_wots_c_h_grind(uint8_t out[N],
@@ -104,7 +104,7 @@ static void shrincs_wots_c_prf(uint8_t out[N],
                                uint32_t chain_index)
 {
     uint8_t addr[SHRINCS_THASH_ADDR_BYTES];
-    /* WotsCPrf.to_bytes: word1 = int(tree_balanced) * 2**24 + tree_depth * 2**16. */
+    /* WotsCPrf.to_bytes: word1 = (int(tree_balanced) << 24) + (tree_depth << 16). */
     uint32_t word1 = ((uint32_t)tree_balanced << 24) + ((uint32_t)tree_depth << 16);
     shrincs_adrs_pack(addr, node_height, node_index, SF_WOTS_C_PRF, word1, chain_index, 0);
     shrincs_thash(out, pk_seed, addr, sk_seed, N);

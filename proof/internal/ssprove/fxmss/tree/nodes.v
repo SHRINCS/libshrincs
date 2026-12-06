@@ -36,14 +36,12 @@ Lemma shrincs_fxmss_node_at_step fuel keys pk b d z i :
   if shrincs_fxmss_spec_is_leaf b d z i then
     Some (shrincs_fxmss_leaf_pubkey P (uint U8 z, wrepr U64 i) b (uint U8 d)
       pk (keys (uint U8 z, wrepr U64 i)))
-  else if (if b then 255 - z < d else Z.eqb i 0) then
-    if (0 < z) && Z.ltb (2*i+1) (2^64) then
-      if shrincs_fxmss_node_at P fuel keys (wrepr U64 (2*i)) (uint U8 (z-1)) pk b (uint U8 d)
-        is Some l then
-        if shrincs_fxmss_node_at P fuel keys (wrepr U64 (2*i+1)) (uint U8 (z-1)) pk b (uint U8 d)
-          is Some r then
-          Some (shrincs_fxmss_hash_node P pk (uint U8 z, wrepr U64 i) l r)
-        else None
+  else if (0 < z) && Z.ltb (2*i+1) (2^64) then
+    if shrincs_fxmss_node_at P fuel keys (wrepr U64 (2*i)) (uint U8 (z-1)) pk b (uint U8 d)
+      is Some l then
+      if shrincs_fxmss_node_at P fuel keys (wrepr U64 (2*i+1)) (uint U8 (z-1)) pk b (uint U8 d)
+        is Some r then
+        Some (shrincs_fxmss_hash_node P pk (uint U8 z, wrepr U64 i) l r)
       else None
     else None
   else None.
@@ -83,7 +81,7 @@ elim: z i => [|z ih] i hd hs.
     have [r her] := ih (2*i+1)%Z hd hr.
     have hir := shrincs_fxmss_spec_index_bound hd hr.
     have htest : Z.ltb (2*i+1) (2^64) = true by apply Z.ltb_lt; exact hir.2.
-    rewrite (shrincs_fxmss_spec_internal_test hs he) htest ltn0Sn subn1 hel her.
+    rewrite htest ltn0Sn subn1 hel her.
     eexists; reflexivity.
 Qed.
 
@@ -118,7 +116,7 @@ have hzs : (z.+1 < 256)%coq_nat by have [[hheight _] _] := hs; lia.
 have htest : Z.ltb (2*i+1) (2^64) = true by apply Z.ltb_lt; exact hir.2.
 rewrite /shrincs_fxmss_node !shrincs_fxmss_spec_uint8_nat //
   shrincs_fxmss_node_at_step //.
-by rewrite hl (shrincs_fxmss_spec_internal_test hs hl) htest ltn0Sn subn1.
+by rewrite hl htest ltn0Sn subn1.
 Qed.
 
 Lemma shrincs_fxmss_parent_node keys pk b d z i node sibling :

@@ -257,7 +257,7 @@ rewrite !shrincs_fxmss_path_child_coord.
 rewrite [in LHS]/shrincs_fxmss_path_coord shrincs_fxmss_node_at_step //
   /shrincs_fxmss_spec_is_leaf hdepth (ltn_eqF hp).
 case: b hd hi => hd hi.
-- by rewrite /= hp hpos htest Z.add_0_r.
+- by rewrite /= hpos htest Z.add_0_r.
 - rewrite (hi erefl) /= hpos.
   have ht : (1 <? 2^64)%Z = true by vm_compute.
   rewrite ht /=.

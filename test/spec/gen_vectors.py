@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PINNED_COMMIT = "86cfca6ddcf79da87cd9a6d0ddc388cf43176b95"
+PINNED_COMMIT = "0dc3bf328c2e20527e726a8b09f76b4613740c7e"
 REFERENCE = "impl/shrincs.py"
 
 
@@ -113,6 +113,9 @@ def generate(s):
     for label, b, outlen in [("a", 4, 32), ("b", 13, 2), ("c", 1, 24), ("d", 8, 4), ("e", 7, 5)]:
         x = stretch("base_2b" + label, s.ceildiv(outlen * b, 8))
         w.case("base_2b", [("x", x), ("b", b), ("outlen", outlen)], s.base_2b(x, b, outlen))
+    # Three bytes for 39 bits: the reference reads the missing bytes as zero.
+    x = stretch("base_2bf", 3)
+    w.case("base_2b", [("x", x), ("b", 13), ("outlen", 3)], s.base_2b(x, 13, 3))
 
     for label, height, index, balanced, depth in LEAVES:
         pk_seed = stretch("pk_seed" + label, 16)

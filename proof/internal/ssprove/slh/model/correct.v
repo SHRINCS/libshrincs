@@ -7,7 +7,7 @@
 
     Full functional correctness composes the literal stateless proof with
     the stateful projection. Stateless signing is total on the message
-    domain. *)
+    domain for a structure that passes the leaf-selection assertions. *)
 
 From mathcomp Require Import boot algebra word_ssrZ word.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
@@ -37,11 +37,18 @@ by rewrite /shrincs_sf_parse hind.
 Qed.
 
 Lemma shrincs_full_stateless_total message ctx (seckey : Bytes 82) state random :
+  let sf_structure := slice seckey 64 2 in
+  orb (nth (uint U8 0) sf_structure 0 == FXMSS_SHAPE_UNBALANCED)
+      (nth (uint U8 0) sf_structure 0 == FXMSS_SHAPE_BALANCED) &&
+  orb (nth (uint U8 0) sf_structure 0 != FXMSS_SHAPE_BALANCED)
+      (Z.to_nat (wunsigned (nth (uint U8 0) sf_structure 1)) <= BXMSS_MAX_DEPTH) ->
   shrincs_sf_message_domain message ctx ->
-  shrincs_sf_leaf_select (slice seckey 64 2) state = None ->
+  shrincs_sf_leaf_select sf_structure state = None ->
   exists signature, shrincs_sign message ctx seckey state random = Some signature.
 Proof.
-move=> hdom hleaf.
+cbn zeta.
+move=> hvalid hdom hleaf.
+have [hshape hdepth] := shrincs_sf_structure_checks _ hvalid.
 have /andP [/Z.leb_le hm hc] := hdom.
 have hlen : (Z.of_nat (size (int_to_bytes (uint U8 0) 1 ++
   int_to_bytes (uint U8 (size ctx)) 1 ++ ctx ++ slice seckey 66 16 ++ message)) <=
@@ -52,7 +59,7 @@ have hlen : (Z.of_nat (size (int_to_bytes (uint U8 0) 1 ++
 have [sig hs] := @shrincs_slh_spec_sign_total (slice seckey 66 16 ++ message) ctx
   (slice seckey 0 16) (slice seckey 16 16) (slice seckey 32 16)
   (slice seckey 48 16) random hc hlen.
-rewrite /shrincs_sign hdom hleaf hs.
+rewrite /shrincs_sign hdom hshape hdepth hleaf hs.
 eexists; reflexivity.
 Qed.
 
@@ -84,6 +91,11 @@ case hleaf: (shrincs_sf_leaf_select (slice seckey 64 2) state) => [[i h]|].
   have hpubkey := shrincs_full_keygen_pubkey hk.
   move: hs; rewrite /shrincs_sign.
   case hdom: (shrincs_sf_message_domain message ctx); last discriminate.
+  cbn beta iota.
+  (* Discriminate only the refused branch: a bare [//] would also try the
+     tree equations in the context, whose reduction is very expensive. *)
+  case: ifP => [_ hnone|_]; first by discriminate hnone.
+  case: ifP => [_ hnone|_]; first by discriminate hnone.
   rewrite hleaf.
   case hsl: (slh_dsa_sign _ _ _ _ _ _ _) => [sl_sig|]; last discriminate.
   move=> hs.

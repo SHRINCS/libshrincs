@@ -31,7 +31,7 @@ grep -q '1 cases for 2 declared targets' "$temporary/rejected.out"
 printf 'Specification case count tests passed.\n'
 
 cat > "$temporary/bad-fixed.kat" <<'KAT'
-function = shrincs_extract_pubkey
+function = shrincs_pubkey_from_seckey
 seckey = 00
 output = 00
 KAT

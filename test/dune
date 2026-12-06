@@ -234,7 +234,7 @@
    case_009.v case_010.v case_011.v case_012.v case_013.v case_014.v case_015.v case_016.v
    case_017.v case_018.v case_019.v case_020.v case_021.v case_022.v case_023.v case_024.v
    case_025.v case_026.v case_027.v case_028.v case_029.v case_030.v case_031.v case_032.v
-   case_033.v case_034.v case_035.v case_036.v case_037.v)
+   case_033.v case_034.v case_035.v case_036.v case_037.v case_038.v)
   (deps generate.sh kat_to_v.awk vectors/wots_c.kat)
   (action
    (run bash generate.sh vectors/wots_c.kat . %{targets})))
@@ -294,7 +294,7 @@
    case_013.v case_014.v case_015.v case_016.v case_017.v case_018.v
    case_019.v case_020.v case_021.v case_022.v case_023.v case_024.v
    case_025.v case_026.v case_027.v case_028.v case_029.v case_030.v
-   case_031.v case_032.v case_033.v)
+   case_031.v case_032.v case_033.v case_034.v case_035.v)
   (deps ../spec/generate.sh ../spec/kat_to_v.awk ../spec/vectors/shrincs.kat)
   (action (run bash ../spec/generate.sh ../spec/vectors/shrincs.kat . %{targets})))
  (rocq.theory

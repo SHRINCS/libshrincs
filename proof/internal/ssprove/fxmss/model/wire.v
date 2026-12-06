@@ -187,8 +187,8 @@ Lemma shrincs_fxmss_spec_index_size_bounds z :
 Proof.
 move=> hz.
 have hz256 : (z < 256)%coq_nat by lia.
-rewrite /shrincs_sf_index_size shrincs_fxmss_spec_uint8_nat // /FXMSS_HEIGHT minnC
-  /ceildiv.
+rewrite /shrincs_sf_index_size shrincs_fxmss_spec_uint8_nat // /FXMSS_HEIGHT
+  /FXMSS_INDEX_BITS minnC /ceildiv.
 set bits := minn 64 (255-z).
 have hlo : 0 < bits.
   rewrite /bits leq_min.
@@ -303,18 +303,22 @@ have hdrop : drop (17+width) encoded = fsig.
 have hdecode : int_from_bytes U64 (int_to_bytes i width) = i.
   apply shrincs_fxmss_spec_int_from_to_bytes64; last exact hfits.
   by move/leP: hw8.
-have hindex : Z.ltb (wunsigned i) (2 ^ Z.of_nat (minn 64 (255-z))) = true.
-  by apply Z.ltb_lt.
+have hindex : ((255 - z < FXMSS_INDEX_BITS) &&
+    Z.leb (2 ^ Z.of_nat (255 - z)) (wunsigned i)) = false.
+  case: (ltnP (255 - z) FXMSS_INDEX_BITS) => //= hm.
+  have hmin : minn 64 (255 - z) = 255 - z by apply/minn_idPr; exact: ltnW hm.
+  rewrite hmin in hi.
+  by apply/Z.leb_gt.
 rewrite /shrincs_sf_parse.
 change ((if uint U8 z == uint U8 FXMSS_HEIGHT then None else
   if (SHRINCS_SF_SIGNATURE_SIZE_MIN <= size encoded) &&
      (size encoded <= SHRINCS_SF_SIGNATURE_SIZE_MAX) then
     if size encoded == shrincs_sf_signature_size (uint U8 z) then
-      if Z.ltb (wunsigned (int_from_bytes U64 (slice encoded 17 width)))
-        (2 ^ Z.of_nat (minn 64 (FXMSS_HEIGHT - Z.to_nat (wunsigned (uint U8 z))))) then
-        Some (uint U8 z, slice encoded 1 16,
+      if (FXMSS_HEIGHT - Z.to_nat (wunsigned (uint U8 z)) < FXMSS_INDEX_BITS) &&
+         Z.leb (2 ^ Z.of_nat (FXMSS_HEIGHT - Z.to_nat (wunsigned (uint U8 z))))
+           (wunsigned (int_from_bytes U64 (slice encoded 17 width))) then None
+      else Some (uint U8 z, slice encoded 1 16,
           int_from_bytes U64 (slice encoded 17 width), drop (17+width) encoded)
-      else None
     else None
   else None) = Some (uint U8 z, R, i, fsig)).
 rewrite hheight hbounds hsize eqxx hr hiwire hdecode hdrop.

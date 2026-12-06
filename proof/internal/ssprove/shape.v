@@ -178,18 +178,18 @@ Qed.
 
 (* One iteration of base_2b's outer loop, with the byte values abstracted so that the loop can be run on a symbolic state. *)
 Definition base_2b_step (v : nat -> nat) (b : nat) :=
-  fun '(baseb, j, acc, bits_filled) i =>
-    let: (j, acc, bits_filled) :=
-      while b (fun '(_, _, bits_filled) => bits_filled < b)
-        (fun '(j, acc, bits_filled) => (j + 1, acc * 2 ^ 8 + v j, bits_filled + 8))
-        (j, acc, bits_filled) in
-    let bits_filled := bits_filled - b in
-    (set_nth 0 baseb i (acc %/ 2 ^ bits_filled), j, acc %% 2 ^ bits_filled, bits_filled).
+  fun '(baseb, j, bits, total) out =>
+    let: (j, bits, total) :=
+      foldl (fun '(j, bits, total) _ => (j + 1, bits + 8, total * 2 ^ 8 + v j))
+        (j, bits, total) (iota 0 (ceildiv (if b > bits then b - bits else 0) 8)) in
+    let bits := bits - b in
+    (set_nth 0 baseb out (total %/ 2 ^ bits), j, bits, total %% 2 ^ bits).
 
+(* Bytes past the end of [x] read as zero. *)
 Lemma base_2bE (x : seq UInt8) (b outlen : nat) :
   base_2b x b outlen
   = (let: (baseb, _, _, _) :=
-       foldl (base_2b_step (fun j => byte_val (nth (uint U8 0) x j)) b)
+       foldl (base_2b_step (fun j => if j < size x then byte_val (nth (uint U8 0) x j) else 0) b)
          (nseq outlen 0, 0, 0, 0) (iota 0 outlen) in baseb).
 Proof. by []. Qed.
 
@@ -223,9 +223,10 @@ Qed.
 (* base_2b at four bits, asked for two digits per byte, is the nibble split. *)
 Lemma base_2b_nibbles (x : seq UInt8) : base_2b x 4 (size x).*2 = nibbles x.
 Proof.
-rewrite base_2bE (base_2b_foldl _ (size x) [::] 0) /nibbles.
+rewrite base_2bE (base_2b_foldl _ (size x) [::] 0) /nibbles /=.
 rewrite -[X in _ = flatten [seq _ | b <- X]](mkseq_nth (uint U8 0) x) /mkseq -map_comp.
-by [].
+congr flatten; apply/eq_in_map => j; rewrite mem_iota add0n => /andP[_ hj] /=.
+by rewrite hj.
 Qed.
 
 (*  Slices  *)

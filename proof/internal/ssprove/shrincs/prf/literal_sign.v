@@ -10,6 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude toolkit.relational_rules.
 From Shrincs Require Import spec games schemes.
+From Shrincs.internal.common Require Import stateful_projection.
 From Shrincs.internal.ssprove.fxmss Require Import params shape games scheme instance
   prf.inputs bridge.model bridge.keygen bridge.sign bridge.oracles.
 From Shrincs.internal.ssprove.slh Require Import params bridge.table bridge.endpoint.
@@ -48,6 +49,7 @@ lia.
 Qed.
 
 Lemma shrincs_prf_literal_stateless_sign st ks kp q cm random :
+  shrincs_fxmss_structure_legal st.2.1 st.2.2 ->
   fxmss_sf_message_valid cm ->
   shrincs_sign_path cm.2 cm.1 (shrincs_fxmss_rom_pack_secret st ks kp)
     (shrincs_fxmss_rom_counter st.2 q) true random =
@@ -57,12 +59,12 @@ Lemma shrincs_prf_literal_stateless_sign st ks kp q cm random :
       (shrincs_slh_prf_msg_input (if random is Some r then r else st.1.1.1)
         (shrincs_sf_bound_message cm.2 cm.1 st.1.2))) cm).
 Proof.
-move=> hm.
+move=> hl hm.
 have [hks hkp hpp hsl [hsp hsf]] := shrincs_fxmss_rom_secret_slices st ks kp.
+have [hshape hdepth _] := shrincs_fxmss_rom_structure_valid (st.2, st.1.1.2) hl.
 rewrite /shrincs_sign_path /shrincs_sign.
 change (shrincs_sf_message_domain cm.2 cm.1) with (fxmss_sf_message_valid cm).
-rewrite hm hks hkp hpp hsl hsf.
-change (shrincs_sf_leaf_select _ None) with (@None (UInt64 * UInt8)).
+rewrite hm hks hkp hpp hsl hsf hsp hshape hdepth shrincs_sf_leaf_select_none.
 cbn beta iota.
 set r := if random is Some r then r else st.1.1.1.
 set R := kh_eval shrincs_khf_prf_msg kp
@@ -143,6 +145,7 @@ Lemma shrincs_prf_literal_stateless_finish st ks kp q cm random
   secret = (shrincs_fxmss_rom_pack_secret st ks kp,
     shrincs_fxmss_rom_counter st.2 q) ->
   tab = shrincs_prf_real_table st.1.1.1 st.2.1 st.2.2 ks ->
+  shrincs_fxmss_structure_legal st.2.1 st.2.2 ->
   fxmss_sf_message_valid cm ->
   shrincs_sign_path cm.2 cm.1 secret.1 secret.2 true random =
   Some (shrincs_prf_stateless_signature st.1.1.1 st.1.1.2 st.1.2 tab
@@ -150,7 +153,7 @@ Lemma shrincs_prf_literal_stateless_finish st ks kp q cm random
       (shrincs_slh_prf_msg_input (if random is Some r then r else st.1.1.1)
         (shrincs_sf_bound_message cm.2 cm.1 st.1.2))) cm).
 Proof.
-move=> hs ht hm.
+move=> hs ht hl hm.
 rewrite hs ht.
-exact: (shrincs_prf_literal_stateless_sign st ks kp q cm random hm).
+exact: (shrincs_prf_literal_stateless_sign st ks kp q cm random hl hm).
 Qed.

@@ -10,6 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import spec games schemes.
+From Shrincs.internal.common Require Import stateful_projection.
 From Shrincs.internal.ssprove Require Import shape.
 From Shrincs.internal.ssprove.fxmss Require Import
   model.nodes params model.wire scheme instance.
@@ -191,7 +192,9 @@ change (shrincs_sf_sign cm.2 cm.1 sk.1 sk.2 =
 rewrite /shrincs_sf_sign /fxmss_sf_message_valid.
 case hm: shrincs_sf_message_domain => //.
 rewrite /fxmss_sf_sign_query /shrincs_sf_sign_with_digest hm.
-case: shrincs_sf_leaf_select => [[i h]|] //.
+case hsel: shrincs_sf_leaf_select => [[i h]|]; last by do !case: ifP.
+have [hshape hdepth] := shrincs_sf_leaf_select_structure _ _ _ _ hsel.
+rewrite hshape hdepth.
 case: PRF_msg_sf => [r|]; last reflexivity.
 by rewrite /shrincs_fxmss_rom_hash_eval /shrincs_fxmss_rom_hash_decode /=
   !uint_to_nat.
@@ -210,8 +213,9 @@ rewrite /shrincs_sf_consume.
 case hs: state => [ctr|].
 - case hl: shrincs_sf_leaf_select => [[i h]|].
   + reflexivity.
-  + by rewrite /shrincs_sf_sign hm hl.
-- by rewrite /shrincs_sf_sign hm /shrincs_sf_leaf_select.
+  + by rewrite (shrincs_sf_sign_unselected message ctx sk (Some ctr) hl).
+- by rewrite shrincs_sf_leaf_select_none
+    (shrincs_sf_sign_unselected message ctx sk None (shrincs_sf_leaf_select_none _)).
 Qed.
 
 Lemma shrincs_fxmss_rom_sign_transition_bridge sk cm :
