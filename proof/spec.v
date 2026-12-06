@@ -6,7 +6,7 @@
 
 (** * Shrincs.spec: the WOTS+C slice of the SHRINCS reference
 
-    A transcription of impl/shrincs.py from shrincs-bip, branch easy-formalization-arithmetic, commit 86cfca6ddcf79da87cd9a6d0ddc388cf43176b95. Read it side by side with that file. Sections, names, parameter order and loop structure are the Python's. Only what WOTS+C uses is transcribed: the stateless path, FXMSS, HMAC and [xor] are left out.
+    A transcription of impl/shrincs.py from shrincs-bip, branch bipscript, commit 6f9c7a5bb7c8227a3a86953046654404559591db. Read it side by side with that file. Sections, names, parameter order and loop structure are the Python's. Only what WOTS+C uses is transcribed: the stateless path, FXMSS, HMAC and [xor] are left out.
 
     How the Python is rendered:
 
@@ -167,7 +167,7 @@ Definition F (pk_seed : Bytes 16) (ADRS : Address) (M_1 : Bytes 16) : Bytes 16 :
 
 Definition H_grind (pk_seed : Bytes 16) (ADRS : Address) (digest : Bytes 32) (counter : UInt16)
     : Bytes 16 :=
-  slice (sha256 (pk_seed ++ zeros 48 ++ slice (to_bytes ADRS) 0 10 ++ digest ++ zeros 4
+  slice (sha256 (pk_seed ++ zeros 48 ++ slice (to_bytes ADRS) 0 10 ++ digest ++ zeros 8
                  ++ int_to_bytes counter 2)) 0 16.
 
 Definition PRF (pk_seed sk_seed : Bytes 16) (ADRS : Address) : Bytes 16 :=

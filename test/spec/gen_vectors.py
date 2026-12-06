@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PINNED_COMMIT = "86cfca6ddcf79da87cd9a6d0ddc388cf43176b95"
+PINNED_COMMIT = "6f9c7a5bb7c8227a3a86953046654404559591db"
 REFERENCE = "impl/shrincs.py"
 
 
@@ -147,7 +147,7 @@ def generate(s):
                    s.wots_c_chain_iter(node, start, stop, pk_seed, height, index, 9))
 
         grinded = s.wots_c_grind_to_constant_sum(pk_seed, digest, height, index)
-        assert grinded is not None
+        assert not isinstance(grinded, s.Err)
         counter, indexes = grinded
         w.case("wots_c_grind_to_constant_sum",
                [("pk_seed", pk_seed), ("message_digest", digest)] + anchor, grinded)
@@ -164,7 +164,7 @@ def generate(s):
         w.case("wots_c_pubkey_gen",
                [("sk_seed", sk_seed), ("pk_seed", pk_seed)] + anchor + shape, public_key)
         signature = s.wots_c_sign(digest, sk_seed, pk_seed, height, index, balanced, depth)
-        assert signature is not None
+        assert not isinstance(signature, s.Err)
         w.case("wots_c_sign",
                [("message_digest", digest), ("sk_seed", sk_seed), ("pk_seed", pk_seed)]
                + anchor + shape, signature)

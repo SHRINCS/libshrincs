@@ -69,7 +69,7 @@ Definition grinding_tweak (t : tweak) (digest : Bytes 32) : tweak :=
    int_from_bytes U32 (slice digest 8 4)).
 
 Definition grinding_message (digest : Bytes 32) (counter : UInt16) : seq UInt8 :=
-  slice digest 12 20 ++ zeros 4 ++ int_to_bytes counter 2.
+  slice digest 12 20 ++ zeros 8 ++ int_to_bytes counter 2.
 
 (* F, PRF and T_sf use this hash at their address fields. Grinding uses the encoded tweak and message. Every result has sixteen bytes. *)
 Definition Th (pk_seed : Bytes 16) (t : tweak) (M : seq UInt8) : Bytes 16 :=

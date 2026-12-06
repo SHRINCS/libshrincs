@@ -61,7 +61,7 @@ Definition Th_grind (pk_seed : Bytes 16) (t : tweak) (digest : Bytes 32) (counte
     : Bytes 16 :=
   let: (height, index, address_type, word1, word2, word3) := t in
   slice (sha256 (pk_seed ++ zeros 48 ++ slice (Shrincs.spec.pack height index address_type word1 word2 word3) 0 10
-                 ++ digest ++ zeros 4 ++ int_to_bytes counter 2)) 0 16.
+                 ++ digest ++ zeros 8 ++ int_to_bytes counter 2)) 0 16.
 
 Lemma H_grind_Th_grind (pk_seed : Bytes 16) (ADRS : Address) (digest : Bytes 32)
     (counter : UInt16) :
@@ -91,13 +91,13 @@ have hdigest :
 rewrite hprefix.
 change ((pk_seed ++ zeros 48
          ++ (int_to_bytes height 1 ++ int_to_bytes index 8 ++ int_to_bytes address_type 1)
-         ++ digest ++ zeros 4 ++ int_to_bytes counter 2)
+         ++ digest ++ zeros 8 ++ int_to_bytes counter 2)
     = (pk_seed ++ zeros 48
          ++ (int_to_bytes height 1 ++ int_to_bytes index 8 ++ int_to_bytes address_type 1
              ++ int_to_bytes (int_from_bytes U32 (slice digest 0 4)) 4
              ++ int_to_bytes (int_from_bytes U32 (slice digest 4 4)) 4
              ++ int_to_bytes (int_from_bytes U32 (slice digest 8 4)) 4)
-         ++ (slice digest 12 20 ++ zeros 4 ++ int_to_bytes counter 2))).
+         ++ (slice digest 12 20 ++ zeros 8 ++ int_to_bytes counter 2))).
 rewrite !int_to_from_bytes_4 -hdigest.
 by rewrite !catA.
 Qed.
