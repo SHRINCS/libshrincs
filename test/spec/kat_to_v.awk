@@ -134,8 +134,8 @@ function statement(    f, output, parts) {
     return "shrincs_sf_verify (free " bytes(need("message")) ") (free " bytes(need("signature")) ") (free " bytes(need("ctx")) ") " fixed_checked("pubkey", 48) " == " boolean("output")
   if (f == "shrincs_sf_sign")
     return optional_sequence("shrincs_sf_sign (free " bytes(need("message")) ") (free " bytes(need("ctx")) ") " fixed_checked("seckey", 82) " " state())
-  if (f == "shrincs_extract_pubkey")
-    return "bytes_of (shrincs_extract_pubkey " fixed_checked("seckey", 82) ") == " bytes(output)
+  if (f == "shrincs_pubkey_from_seckey")
+    return "bytes_of (shrincs_pubkey_from_seckey " fixed_checked("seckey", 82) ") == " bytes(output)
   if (f == "shrincs_sf_leaf_select") {
     if (output != "none" && split(output, parts, " : ") != 2) fail("not a selected leaf: " output)
     return "omap (fun p => (wunsigned p.1, Z.to_nat (wunsigned p.2))) (shrincs_sf_leaf_select " fixed_checked("structure", 2) " " state() ") == " (output == "none" ? "None" : "Some (" znumber(parts[1]) ", " parts[2] ")")
@@ -151,6 +151,8 @@ function statement(    f, output, parts) {
   if (f == "shrincs_sign")
     return optional_sequence("shrincs_sign (free " bytes(need("message")) ") (free " bytes(need("ctx")) ") " fixed_checked("seckey", 82) " " state() " " optional_randomness())
   if (f == "shrincs_keygen") {
+    if (output == "none")
+      return "omap keypair_bytes_of (shrincs_keygen " fixed_checked("seed", 48) " " fixed_checked("sf_structure", 2) ") == None"
     if (split(output, parts, " : ") != 2 || length(parts[1]) != 164 || length(parts[2]) != 96)
       fail("not an 82-byte secret and 48-byte public key pair: " output)
     return "omap keypair_bytes_of (shrincs_keygen " fixed_checked("seed", 48) " " fixed_checked("sf_structure", 2) ") == Some (" bytes(parts[1]) ", " bytes(parts[2]) ")"

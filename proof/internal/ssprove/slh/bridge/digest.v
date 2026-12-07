@@ -41,61 +41,74 @@ rewrite (wunsigned_repr_small ht64) (wunsigned_repr_small hl32).
 by split.
 Qed.
 
-Lemma shrincs_slh_spec_fill_range (v : nat -> nat) b fuel j acc bits :
-  (forall i, v i < 256) -> (b <= fuel + bits)%coq_nat -> acc < (expn 2 bits) ->
-  let: (_, acc', bits') :=
-    while fuel (fun '(_, _, n) => n < b)
-      (fun '(j, a, n) => (j+1, a*(expn 2 8)+v j, n+8)) (j, acc, bits) in
-  (b <= bits')%coq_nat /\ acc' < (expn 2 bits').
+(* The refill count of one base_2b iteration covers the [b] bits it consumes. *)
+Lemma shrincs_slh_spec_refill_covers (b bits : nat) :
+  b <= bits + 8 * ceildiv (if b > bits then b - bits else 0) 8.
+Proof.
+have -> : (if b > bits then b - bits else 0) = b - bits.
+{ case: (ltnP bits b) => // hb; apply/esym/eqP; by rewrite subn_eq0. }
+rewrite /ceildiv.
+have hr := ltn_pmod (b - bits + 8 - 1) (isT : 0 < 8).
+have he := divn_eq (b - bits + 8 - 1) 8.
+move: hr he; move: ((b - bits + 8 - 1) %/ 8) ((b - bits + 8 - 1) %% 8) => q r.
+move=> /ltP hr he; apply/leP.
+rewrite !(addnE, subnE, mulnE) in he; rewrite !(addnE, mulnE).
+lia.
+Qed.
+
+Lemma shrincs_slh_spec_fill_range (v : nat -> nat) (s : seq nat) j bits total :
+  (forall i, v i < 256) -> total < expn 2 bits ->
+  let: (_, bits', total') :=
+    foldl (fun '(j, bits, total) (_ : nat) => (j + 1, bits + 8, total * expn 2 8 + v j))
+      (j, bits, total) s in
+  bits' = bits + 8 * size s /\ total' < expn 2 bits'.
 Proof.
 move=> hv.
-elim: fuel j acc bits => [|fuel ih] j acc bits hbudget hacc.
-- cbn [while].
-  split; first (move: hbudget; rewrite add0n; by []).
-  exact hacc.
-- cbn [while].
-  case hb: (bits < b).
-  + apply ih; first (rewrite !addnE in hbudget *; lia).
-    rewrite expnD.
+elim: s j bits total => [|x s ih] j bits total htot /=.
+- by rewrite muln0 addn0.
+- have htot' : total * expn 2 8 + v j < expn 2 (bits + 8).
+  { rewrite expnD.
     have hvj := hv j.
-    move/ltP: hacc => hacc.
+    move/ltP: htot => htot.
     move/ltP: hvj => hvj.
     apply/ltP.
-    change (acc * 256 + v j < (expn 2 bits) * 256)%coq_nat.
+    change (total * 256 + v j < (expn 2 bits) * 256)%coq_nat.
     rewrite !addnE !mulnE.
-    lia.
-  + split; last exact hacc.
-    have hb' : b <= bits by rewrite leqNgt hb.
-    exact: (elimT leP hb').
+    lia. }
+  have := ih (j + 1) (bits + 8) (total * expn 2 8 + v j) htot'.
+  case: (foldl _ _ _) => [[j' bits'] total'] [-> htot''].
+  split; last exact htot''.
+  rewrite !addnE !mulnE; lia.
 Qed.
 
 Definition shrincs_slh_spec_base_range b (state : seq nat * nat * nat * nat) :=
-  let: (digits, _, acc, bits) := state in
-  all (fun d => d < expn 2 b) digits /\ acc < expn 2 bits.
+  let: (digits, _, bits, total) := state in
+  all (fun d => d < expn 2 b) digits /\ total < expn 2 bits.
 
 Lemma shrincs_slh_spec_base_step_range v b state k :
   (forall i, v i < 256) -> shrincs_slh_spec_base_range b state ->
   shrincs_slh_spec_base_range b (base_2b_step v b state k).
 Proof.
 move=> hv.
-case: state => [[[digits j] acc] bits] [hd ha].
+case: state => [[[digits j] bits] total] [hd ht].
 rewrite /base_2b_step.
-have hbudget : (b <= b + bits)%coq_nat by rewrite addnE; lia.
-have hf := @shrincs_slh_spec_fill_range v b b j acc bits hv hbudget ha.
-case he: (while b _ _ _) => [[j' acc'] bits'].
+have hf := @shrincs_slh_spec_fill_range v
+  (iota 0 (ceildiv (if b > bits then b - bits else 0) 8)) j bits total hv ht.
+case he: (foldl _ _ _) => [[j' bits'] total'].
 rewrite he in hf.
-move: hf => [hb ha'].
+move: hf => [hbits ht'].
+have hb : b <= bits'.
+{ rewrite hbits size_iota; exact: shrincs_slh_spec_refill_covers. }
 change (all (fun d => d < expn 2 b)
-  (set_nth 0 digits k (acc' %/ expn 2 (bits'-b))) /\
-  acc' %% expn 2 (bits'-b) < expn 2 (bits'-b)).
-have hpos : 0 < expn 2 (bits'-b) by rewrite expn_gt0.
+  (set_nth 0 digits k (total' %/ expn 2 (bits' - b))) /\
+  total' %% expn 2 (bits' - b) < expn 2 (bits' - b)).
+have hpos : 0 < expn 2 (bits' - b) by rewrite expn_gt0.
 split; last exact: ltn_pmod _ hpos.
-have hbb : b <= bits' := introT leP hb.
-have hnew : acc' %/ expn 2 (bits'-b) < expn 2 b.
+have hnew : total' %/ expn 2 (bits' - b) < expn 2 b.
 { by rewrite ltn_divLR // -expnD addnC subnK. }
 apply/(all_nthP 0) => i hi.
 rewrite nth_set_nth.
-change ((if i == k then acc' %/ expn 2 (bits'-b) else nth 0 digits i) < expn 2 b).
+change ((if i == k then total' %/ expn 2 (bits' - b) else nth 0 digits i) < expn 2 b).
 case: ifP => hik; first exact hnew.
 case: (ltnP i (size digits)) => hid.
 - exact: (elimT (all_nthP 0) hd i hid).
@@ -116,13 +129,14 @@ Lemma shrincs_slh_spec_base_range_all message b count :
   all (fun d => d < expn 2 b) (base_2b message b count).
 Proof.
 rewrite base_2bE.
-have hv : forall i, byte_val (nth (uint U8 0) message i) < 256.
-{ move=> i; exact: byte_val_lt. }
+have hv : forall i,
+  (if i < size message then byte_val (nth (uint U8 0) message i) else 0) < 256.
+{ move=> i; case: ifP => _ //; exact: byte_val_lt. }
 have hs : shrincs_slh_spec_base_range b (nseq count 0, 0, 0, 0).
 { split; last by [].
   by rewrite all_nseq expn_gt0 /= orbT. }
 have hf := shrincs_slh_spec_base_fold_range (iota 0 count) hv hs.
-case he: (foldl _ _ _) => [[[digits j] acc] bits].
+case he: (foldl _ _ _) => [[[digits j] bits] total].
 rewrite he in hf.
 exact hf.1.
 Qed.

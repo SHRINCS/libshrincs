@@ -92,6 +92,9 @@ def generate(s, rows, official_times, include_slow=False):
     def record(label, function, fields, output, seconds):
         values = dict(fields)
         costly = function in {"shrincs_keygen", "shrincs_sign", "fors_sign", "xmss_sign", "xmss_node"}
+        # A rejected structure returns before any hashing.
+        if function in {"shrincs_keygen", "shrincs_sign"} and output is None:
+            costly = False
         if function == "slh_dsa_verify":
             costly = (not output and len(values["signature"]) == s.SPHX_SIGNATURE_SIZE
                       and label != "SLH-DSA: wrong message")
@@ -118,6 +121,9 @@ def generate(s, rows, official_times, include_slow=False):
         start = time.perf_counter()
         output = getattr(s, function)(*args)
         seconds = time.perf_counter() - start
+        # The vectors record an error as a missing result, whichever error it is.
+        if isinstance(output, s.Err):
+            output = None
         if expected is not None and output != expected:
             raise ValueError(f"{label}: unexpected reference result")
         return record(label, function, fields, output, seconds)
@@ -197,6 +203,17 @@ def generate(s, rows, official_times, include_slow=False):
     case("exhausted state falls back to deterministic stateless signing", "shrincs_sign",
          [("message", row["message"]), ("ctx", row["ctx"]), ("seckey", sk),
           ("state", 7), ("opt_rand", "none")], row["signature"])
+
+    # Structure checks precede every other step of key generation and signing.
+    deep = bytes([s.FXMSS_SHAPE_BALANCED, s.BXMSS_MAX_DEPTH + 1])
+    if case("key generation rejects a balanced depth above BXMSS_MAX_DEPTH", "shrincs_keygen",
+            [("seed", stretch("shrincs-keygen-seed", 48)), ("sf_structure", deep)]) is not None:
+        raise ValueError("key generation accepted a balanced depth above BXMSS_MAX_DEPTH")
+    unknown = sk[:64] + bytes([2]) + sk[65:]
+    if case("signing rejects an unknown tree shape", "shrincs_sign",
+            [("message", row["message"]), ("ctx", row["ctx"]), ("seckey", unknown),
+             ("state", 0), ("opt_rand", "none")]) is not None:
+        raise ValueError("signing accepted an unknown tree shape")
 
     sk_seed, pk_seed = stretch("shrincs-sk", 16), stretch("shrincs-pk", 16)
     msg = stretch("shrincs-message", 16)

@@ -15,7 +15,7 @@ From Shrincs.internal.ssprove.wots Require Import scheme instance.
 From Shrincs.internal.ssprove.fxmss Require Import params scheme.
 From mathcomp Require Import word_ssrZ word.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
-From Stdlib Require Import BinInt.
+From Stdlib Require Import BinInt Lia.
 
 #[local] Close Scope Z_scope.
 #[local] Open Scope nat_scope.
@@ -93,7 +93,6 @@ elim: fuel i h => [|fuel ih] i h //=.
 rewrite /shrincs_fxmss_derived_keys shrincs_fxmss_leaf_pubkey_adapter.
 case: ifP => // _.
 case: ifP => // _.
-case: ifP => // _.
 by rewrite !ih.
 Qed.
 
@@ -120,12 +119,49 @@ case: ifP => // _.
 by rewrite shrincs_fxmss_node_adapter.
 Qed.
 
+(* The model keeps the earlier form of the recovery loop: the index bound
+   [2 ^ minn 64 depth], the odd branch first, and the parent index
+   [leaf_index / 2 ^ (k + 1)]. Each part agrees with the reference on every
+   input. *)
+Lemma shrincs_fxmss_recover_bound_adapter (i : UInt64) depth :
+  Z.ltb (wunsigned i) (Z.pow 2 (Z.of_nat (minn 64 depth))) =
+  orb (FXMSS_INDEX_BITS <= depth) (Z.ltb (wunsigned i) (Z.pow 2 (Z.of_nat depth))).
+Proof.
+have hi := wunsigned_range i.
+(* [leqP] may already have replaced [minn 64 depth], hence [?hm]. *)
+case: (leqP FXMSS_INDEX_BITS depth) => hd.
+- have hm : minn 64 depth = 64 by apply/minn_idPl; exact: hd.
+  rewrite ?hm orTb; apply Z.ltb_lt; exact: hi.2.
+- have hm : minn 64 depth = depth by apply/minn_idPr; exact: ltnW hd.
+  by rewrite ?hm orFb.
+Qed.
+
+Lemma shrincs_fxmss_recover_parent_adapter (x : Z) (k : nat) :
+  (x / Z.pow 2 (Z.of_nat (k + 1)))%Z = (x / Z.pow 2 (Z.of_nat k) / 2)%Z.
+Proof.
+have hnz : Z.pow 2 (Z.of_nat k) <> 0%Z by apply Z.pow_nonzero; lia.
+rewrite (Z.div_div x _ 2 hnz ltac:(lia)) addn1 Znat.Nat2Z.inj_succ
+  (Z.pow_succ_r 2 (Z.of_nat k) (Znat.Nat2Z.is_nonneg k)).
+by rewrite Z.mul_comm.
+Qed.
+
 Lemma shrincs_fxmss_recover_adapter i h sg m pp :
   shrincs_fxmss_recover shrincs_fxmss_sha256 i h sg m pp =
   fxmss_pubkey_from_sig i h sg m pp.
 Proof.
 rewrite /shrincs_fxmss_recover /fxmss_pubkey_from_sig.
-by rewrite shrincs_fxmss_leaf_recover_adapter.
+rewrite shrincs_fxmss_recover_bound_adapter shrincs_fxmss_leaf_recover_adapter.
+case: ifP => // _.
+case: (wots_c_pubkey_from_sig _ _ _ _ _) => [node|] //.
+congr Some; congr foldl.
+apply: functional_extensionality => acc.
+apply: functional_extensionality => level.
+cbv beta.
+rewrite shrincs_fxmss_recover_parent_adapter.
+set x := (wunsigned i / Z.pow 2 (Z.of_nat level))%Z.
+have hb := Z.mod_pos_bound x 2 ltac:(lia).
+case: (Z.eqb_spec (x mod 2) 1) => h1; case: (Z.eqb_spec (x mod 2) 0) => h0 //;
+  exfalso; lia.
 Qed.
 
 Lemma shrincs_fxmss_verify_adapter pp root a sg m :

@@ -11,6 +11,7 @@
 From Shrincs.internal.ssprove.lib Require Import
   prelude toolkit.lossless toolkit.relational_rules.
 From Shrincs Require Import spec schemes games.
+From Shrincs.internal.common Require Import stateful_projection.
 From Shrincs.internal.ssprove Require Import shape.
 From Shrincs.internal.ssprove.fxmss Require Import
   model.nodes params shape games bridge.model bridge.adapter.
@@ -38,6 +39,41 @@ move/andP=> [/leP hmin /leP hmax].
 by case: sp.1.1 hmax => hmax; split.
 Qed.
 
+(* A legal setup fails both structure checks of key generation and signing,
+   and passes the assertions of leaf selection. *)
+Lemma shrincs_fxmss_rom_structure_valid (sp : fxmss_sf_setup) :
+  shrincs_fxmss_structure_legal sp.1.1 sp.1.2 ->
+  [/\ ((nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 != FXMSS_SHAPE_UNBALANCED) &&
+       (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 != FXMSS_SHAPE_BALANCED)) = false,
+      ((nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 == FXMSS_SHAPE_BALANCED) &&
+       (Z.to_nat (wunsigned (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 1))
+          > BXMSS_MAX_DEPTH)) = false &
+      (orb (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 == FXMSS_SHAPE_UNBALANCED)
+           (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 == FXMSS_SHAPE_BALANCED) &&
+       orb (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 != FXMSS_SHAPE_BALANCED)
+           (Z.to_nat (wunsigned (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 1))
+              <= BXMSS_MAX_DEPTH)) = true].
+Proof.
+move=> hl.
+have hvalid :
+  orb (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 == FXMSS_SHAPE_UNBALANCED)
+      (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 == FXMSS_SHAPE_BALANCED) &&
+  orb (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0 != FXMSS_SHAPE_BALANCED)
+      (Z.to_nat (wunsigned (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 1))
+         <= BXMSS_MAX_DEPTH).
+{ have hd : sp.1.2 <= if sp.1.1 then 64 else 255 := (andP hl).2.
+  have hu : Z.to_nat (wunsigned (uint U8 sp.1.2)) = sp.1.2.
+  { apply: shrincs_fxmss_spec_uint8_nat; apply/ltP.
+    by case: sp.1.1 hd => hd; apply: leq_ltn_trans hd _. }
+  change (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 1) with (uint U8 sp.1.2).
+  change (nth (uint U8 0) (shrincs_fxmss_rom_structure sp) 0)
+    with (if sp.1.1 then FXMSS_SHAPE_BALANCED else FXMSS_SHAPE_UNBALANCED).
+  rewrite hu.
+  by case: sp.1.1 hd => hd; apply/andP; split => //; apply/orP; right; exact: hd. }
+have [hshape hdepth] := shrincs_sf_structure_checks _ hvalid.
+by split.
+Qed.
+
 Lemma shrincs_fxmss_spec_keygen_total (sp : fxmss_sf_setup) (seed : Bytes 48) :
   fxmss_sf_setup_valid sp ->
   exists sk pk,
@@ -50,18 +86,20 @@ have hr : shrincs_fxmss_spec_on_shape sp.1.1 sp.1.2 255 0.
   case: sp.1.1 hd => hd; repeat split; try lia; auto. }
 have [root hroot] :=
   shrincs_fxmss_spec_node_total (slice seed 0 16) (slice seed 32 16) hd hr.
-rewrite /shrincs_sf_keygen /shrincs_fxmss_rom_structure /=.
+have [hshape hdepth _] := shrincs_fxmss_rom_structure_valid sp hv.
+rewrite /shrincs_sf_keygen hshape hdepth /shrincs_fxmss_rom_structure /=.
 case hb: sp.1.1 in hroot *;
   rewrite /= /FXMSS_SHAPE_BALANCED /FXMSS_SHAPE_UNBALANCED
-    !eqxx /= hroot; by eexists; eexists.
+    ?eqxx /= hroot; by eexists; eexists.
 Qed.
 
 Lemma shrincs_fxmss_spec_keygen_pubkey seed structure partner sk pk :
   shrincs_sf_keygen seed structure partner = Some (sk, pk) ->
-  pk = shrincs_extract_pubkey sk.
+  pk = shrincs_pubkey_from_seckey sk.
 Proof.
 rewrite /shrincs_sf_keygen.
 case: ifP => // hshape.
+case: ifP => // hdepth.
 case: fxmss_node => [root|] //.
 move=> [<- <-].
 set a := slice seed 0 16.
@@ -128,7 +166,7 @@ Qed.
 Lemma shrincs_fxmss_rom_keygen_pubkey sp :
   fxmss_sf_setup_valid sp ->
   \P_[Pr_fst (fxmss_sf_keygen sp)]
-    (fun k => k.2 == shrincs_extract_pubkey k.1.1) = 1%R.
+    (fun k => k.2 == shrincs_pubkey_from_seckey k.1.1) = 1%R.
 Proof.
 move=> hv.
 change (\P_[Pr_fst
@@ -137,7 +175,7 @@ change (\P_[Pr_fst
         (shrincs_fxmss_rom_structure sp) sp.2 with
     | Some (sk, pk) => ret ((sk, Some (uint U64 0)), pk)
     | None => @fail (fxmss_sf_secret × bytes 48)
-    end)] (fun k => k.2 == shrincs_extract_pubkey k.1.1) = 1%R).
+    end)] (fun k => k.2 == shrincs_pubkey_from_seckey k.1.1) = 1%R).
 rewrite (Pr_fst_bind (prog_valid (dBytes 16))) pr_dlet.
 under eq_exp => ks.
   rewrite (Pr_fst_bind (prog_valid (dBytes 16))) pr_dlet.
@@ -350,6 +388,21 @@ split; first exact: Znat.Nat2Z.is_nonneg.
 exact: hq.
 Qed.
 
+(* At the index width or deeper every counter passes the balanced bound, so
+   the first disjunct of the reference bound changes nothing. *)
+Lemma shrincs_fxmss_rom_index_bound (d : nat) (c : UInt64) :
+  orb (FXMSS_INDEX_BITS <= d) (Z.ltb (wunsigned c) (Z.pow 2 (Z.of_nat d))) =
+  Z.ltb (wunsigned c) (Z.pow 2 (Z.of_nat d)).
+Proof.
+case: (leqP FXMSS_INDEX_BITS d) => hd //.
+rewrite orTb; symmetry; apply/Z.ltb_lt.
+have [_ hc] := wunsigned_range c.
+apply: (Z.lt_le_trans _ _ _ hc).
+change (wbase U64) with (Z.pow 2 (Z.of_nat 64)).
+apply: Z.pow_le_mono_r; first lia.
+apply/Znat.Nat2Z.inj_le/leP; exact: hd.
+Qed.
+
 Lemma shrincs_fxmss_rom_counter_zero sp :
   shrincs_fxmss_rom_counter sp 0 = Some (uint U64 0).
 Proof.
@@ -365,13 +418,17 @@ Lemma shrincs_fxmss_rom_leaf_schedule sp partner q :
     (shrincs_fxmss_select_leaf sp.1 sp.2 q).
 Proof.
 move=> hlegal.
+have [_ _ hsel] := shrincs_fxmss_rom_structure_valid (sp, partner) hlegal.
 rewrite /shrincs_fxmss_rom_counter /shrincs_fxmss_select_leaf hlegal /=.
-case hq: (q < shrincs_fxmss_leaf_count sp.1 sp.2); last by [].
+case hq: (q < shrincs_fxmss_leaf_count sp.1 sp.2);
+  last by rewrite shrincs_sf_leaf_select_none.
 have hq64 := ltn_leq_trans hq (shrincs_fxmss_leaf_count_bound _ _ hlegal).
 have hd := shrincs_fxmss_legal_depth _ _ hlegal.
 have hd0 := shrincs_fxmss_legal_positive _ _ hlegal.
 have hd8 : (sp.2 < 256)%coq_nat by move/leP: hd; lia.
-rewrite /shrincs_sf_leaf_select /shrincs_fxmss_rom_structure.
+rewrite /shrincs_sf_leaf_select hsel /shrincs_fxmss_rom_structure.
+cbv beta iota.
+rewrite shrincs_fxmss_rom_index_bound.
 cbn -[uint wunsigned].
 rewrite shrincs_fxmss_spec_uint8_nat // (shrincs_fxmss_rom_uint64_unsigned q hq64).
 have hdne : (sp.2 == 0) = false by apply/negbTE; rewrite -lt0n.
@@ -411,10 +468,13 @@ Lemma shrincs_fxmss_rom_leaf_word_exhausted sp partner q :
     (Some (uint U64 q)) = None.
 Proof.
 move=> hlegal hq64 hq.
+have [_ _ hsel] := shrincs_fxmss_rom_structure_valid (sp, partner) hlegal.
 have hd := shrincs_fxmss_legal_depth _ _ hlegal.
 have hd0 := shrincs_fxmss_legal_positive _ _ hlegal.
 have hd8 : (sp.2 < 256)%coq_nat by move/leP: hd; lia.
-rewrite /shrincs_sf_leaf_select /shrincs_fxmss_rom_structure.
+rewrite /shrincs_sf_leaf_select hsel /shrincs_fxmss_rom_structure.
+cbv beta iota.
+rewrite shrincs_fxmss_rom_index_bound.
 cbn -[uint wunsigned].
 rewrite shrincs_fxmss_spec_uint8_nat // (shrincs_fxmss_rom_uint64_unsigned q hq64).
 have hdne : eqn sp.2 0 = false.

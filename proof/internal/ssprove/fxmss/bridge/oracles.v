@@ -292,17 +292,19 @@ Import PackageNotation.
 
 Lemma shrincs_fxmss_rom_key_material (sp : shrincs_fxmss_setup) (ks kp pp root : bytes
   16) :
+  shrincs_fxmss_structure_legal sp.1.1 sp.1.2 ->
   fxmss_node ks (uint U64 0) (uint U8 255) pp sp.1.1 (uint U8 sp.1.2) =
     Some root ->
   shrincs_sf_keygen [tuple of ks ++ kp ++ pp] (shrincs_fxmss_rom_structure sp) sp.2 =
     Some (shrincs_fxmss_rom_pack_secret ((pp, sp.2, root), sp.1) ks kp,
       [tuple of pp ++ sp.2 ++ root]).
 Proof.
-move=> hroot.
+move=> hl hroot.
 have [hks hkp hpp] := shrincs_fxmss_rom_public_key_slices ks kp pp.
-rewrite /shrincs_sf_keygen hks hkp hpp.
+have [hshape hdepth _] := shrincs_fxmss_rom_structure_valid sp hl.
+rewrite /shrincs_sf_keygen hks hkp hpp hshape hdepth.
 rewrite /shrincs_fxmss_rom_pack_secret /shrincs_fxmss_rom_structure.
-by case: sp.1.1 hroot => hroot; rewrite /= !eqxx /= hroot.
+by case: sp.1.1 hroot => hroot; rewrite /= ?eqxx /= hroot.
 Qed.
 
 Lemma shrincs_fxmss_rom_state_rel_initial (sp : shrincs_fxmss_setup) (pp ks kp root :
@@ -472,7 +474,7 @@ case: p his => [p|]; case: s => [s|] => //= his.
       have [root hroot] :=
         Shrincs.internal.ssprove.fxmss.model.nodes.shrincs_fxmss_spec_node_total ks pp
         hd hon.
-      have hk := shrincs_fxmss_rom_key_material sp ks kp pp root hroot.
+      have hk := shrincs_fxmss_rom_key_material sp ks kp pp root hl hroot.
       rewrite /shrincs_fxmss_rom_structure in hk.
       rewrite hk shrincs_fxmss_node_adapter hroot.
       ssprove_code_simpl.

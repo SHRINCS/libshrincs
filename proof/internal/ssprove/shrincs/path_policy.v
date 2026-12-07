@@ -12,6 +12,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
 From Shrincs Require Import spec schemes.
+From Shrincs.internal.common Require Import stateful_projection.
 From Shrincs.internal.ssprove.fxmss Require Import bridge.model.
 From mathcomp Require Import word_ssrZ word.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
@@ -22,8 +23,10 @@ Lemma shrincs_sign_automatic (message ctx : seq UInt8) (sk : Bytes 82)
   shrincs_sign_path message ctx sk state_ctr
     (~~ isSome (shrincs_sf_leaf_select (slice sk 64 2) state_ctr)) opt_rand.
 Proof.
-rewrite /shrincs_sign_path /shrincs_sign /shrincs_sf_sign.
-case: (shrincs_sf_leaf_select (slice sk 64 2) state_ctr) => [[i h]|]; reflexivity.
+rewrite /shrincs_sign_path.
+case hleaf: (shrincs_sf_leaf_select (slice sk 64 2) state_ctr) => [[i h]|].
+- exact: (shrincs_sign_stateful_projection message ctx sk state_ctr opt_rand i h hleaf).
+- exact: (shrincs_sign_stateless_projection message ctx sk state_ctr opt_rand hleaf).
 Qed.
 
 (** Restoring the concrete digest in the ROM adapter gives the literal

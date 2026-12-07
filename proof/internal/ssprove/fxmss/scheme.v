@@ -130,8 +130,7 @@ Fixpoint shrincs_fxmss_node_at (fuel : nat) (keys : shrincs_fxmss_coord -> seq (
       Some (shrincs_fxmss_leaf_pubkey P (node_height, node_index) tree_balanced
         tree_depth
         pk_seed (keys (node_height, node_index)))
-    else if (if tree_balanced then node_depth < Z.to_nat (wunsigned tree_depth)
-             else node_index == uint U64 0) then
+    else
       let lchild_index := Z.mul 2 (wunsigned node_index) in
       if (0 < height) && Z.ltb (Z.add lchild_index 1) (Z.pow 2 64) then
         let child_height := uint U8 (height - 1) in
@@ -144,7 +143,6 @@ Fixpoint shrincs_fxmss_node_at (fuel : nat) (keys : shrincs_fxmss_coord -> seq (
           else None
         else None
       else None
-    else None
   else None.
 
 Definition shrincs_fxmss_node (keys : shrincs_fxmss_coord -> seq (bytes 16)) (node_index

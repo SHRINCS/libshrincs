@@ -164,7 +164,7 @@ Lemma H_grind_preimage (digest : Bytes 32) (counter : UInt16) :
   let adrs := pack height index SF_WOTS_C_GRIND (uint U32 0) (uint U32 0) (uint U32 0) in
   H_grind pk_seed (WotsCGrind height index) digest counter
   = slice (sha256 (rcons (rcons ((((pk_seed ++ zeros 48) ++ slice adrs 0 10) ++ digest)
-                                   ++ zeros 4)
+                                   ++ zeros 8)
                             (wrepr U8 (wunsigned counter / 256 ^ 1)))
                      (wrepr U8 (wunsigned counter / 256 ^ 0)))) 0 16.
 Proof. by rewrite /H_grind -!cats1 -!catA. Qed.
@@ -224,23 +224,15 @@ End Chain.
 
     At [b = 4] the general conversion consumes one byte for every two digits: the high nibble, then the low nibble. *)
 
-Lemma while_true (S : Type) (fuel : nat) (cond : S -> bool) (body : S -> S) (s : S) :
-  cond s -> while fuel.+1 cond body s = while fuel cond body (body s).
-Proof. by move=> /= ->. Qed.
-
-Lemma while_false (S : Type) (fuel : nat) (cond : S -> bool) (body : S -> S) (s : S) :
-  ~~ cond s -> while fuel cond body s = s.
-Proof. by case: fuel => //= fuel /negbTE ->. Qed.
-
 Lemma size_base_2b (x : seq UInt8) (b outlen : nat) : size (base_2b x b outlen) = outlen.
 Proof.
 rewrite /base_2b.
 set step := (X in foldl X).
 have: size (nseq outlen 0, 0, 0, 0).1.1.1 = outlen by rewrite /= size_nseq.
 have: all (fun i => i < outlen) (iota 0 outlen) by apply/allP => i; rewrite mem_iota.
-elim: (iota 0 outlen) (nseq outlen 0, 0, 0, 0) => [|i s IH] [[[baseb j] acc] bf] //=.
+elim: (iota 0 outlen) (nseq outlen 0, 0, 0, 0) => [|i s IH] [[[baseb j] bits] total] //=.
 case/andP=> hi hs hsz.
-case: (while _ _ _ _) => [[j0 acc0] bf0].
+rewrite /step; case: (foldl _ (j, bits, total) _) => [[j0 bits0] total0].
 apply: IH => //=.
 by rewrite size_set_nth hsz; apply/maxn_idPr.
 Qed.
@@ -255,30 +247,32 @@ Lemma nth_base_2b_4 (x : seq UInt8) (k m : nat) :
 Proof.
 rewrite /base_2b; set step := (X in foldl X); set n := 2 * k.
 pose bn j := Z.to_nat (wunsigned (nth (uint U8 0) x j)).
+pose bv j := if j < size x then bn j else 0.
+(* The reference reads a byte past the end as zero, as [nth] does. *)
+have bvE j : bv j = bn j.
+  rewrite /bv /bn; case: (ltnP j (size x)) => // hj.
+  by rewrite nth_default.
 (* Two digits consume one byte and leave no bits behind. *)
 have pair B j i : foldl step (B, j, 0, 0) [:: i; i.+1]
-    = (set_nth 0 (set_nth 0 B i (bn j %/ 16)) i.+1 (bn j %% 16), j.+1, 0, 0).
+    = (set_nth 0 (set_nth 0 B i (bv j %/ 16)) i.+1 (bv j %% 16), j.+1, 0, 0).
   change (step (step (B, j, 0, 0) i) i.+1
-          = (set_nth 0 (set_nth 0 B i (bn j %/ 16)) i.+1 (bn j %% 16), j.+1, 0, 0)).
-  rewrite /step.
-  rewrite (@while_true _ 3) // (@while_false _ 3) // while_false //.
-  rewrite mul0n add0n addn1.
-  rewrite (_ : 0 + 8 - 4 - 4 = 0) // (_ : 2 ^ (0 + 8 - 4) = 16) //.
-  by rewrite expn0 divn1 modn1.
+          = (set_nth 0 (set_nth 0 B i (bv j %/ 16)) i.+1 (bv j %% 16), j.+1, 0, 0)).
+  rewrite /step /=.
+  by rewrite mul0n !add0n addn1 -[8 - 4]/4 subnn expn0 divn1 modn1 -[2 ^ 4]/16.
 have claim k' : exists B,
     foldl step (nseq n 0, 0, 0, 0) (iota 0 (2 * k')) = (B, k', 0, 0)
     /\ forall m', m' < 2 * k' -> nth 0 B m' = nibble x m'.
   elim: k' => [|k' [B [hB hnth]]]; first by exists (nseq n 0).
-  exists (set_nth 0 (set_nth 0 B (2 * k') (bn k' %/ 16)) (2 * k').+1 (bn k' %% 16)).
+  exists (set_nth 0 (set_nth 0 B (2 * k') (bv k' %/ 16)) (2 * k').+1 (bv k' %% 16)).
   split; first by rewrite mulnS addnC iotaD foldl_cat hB add0n [iota _ 2]/= pair.
   have half1 : (2 * k').+1 %/ 2 = k' by rewrite -addn1 mulnC divnMDl // divn_small // addn0.
   have half0 : (2 * k') %/ 2 = k' by rewrite mulKn.
   have odd1 : odd (2 * k').+1 by rewrite /= mul2n odd_double.
   have odd0 : odd (2 * k') = false by rewrite mul2n odd_double.
   move=> m' hm'; rewrite !nth_set_nth [LHS]/=.
-  have [->|hne1] := eqVneq m' (2 * k').+1; first by rewrite /nibble half1 odd1.
+  have [->|hne1] := eqVneq m' (2 * k').+1; first by rewrite /nibble half1 odd1 bvE.
   rewrite nth_set_nth [LHS]/=.
-  have [->|hne0] := eqVneq m' (2 * k'); first by rewrite /nibble half0 odd0.
+  have [->|hne0] := eqVneq m' (2 * k'); first by rewrite /nibble half0 odd0 bvE.
   apply: hnth.
   move: hm'; rewrite mulnS addnC addn2 ltnS leq_eqVlt (negbTE hne1) /= ltnS leq_eqVlt (negbTE hne0).
   by [].

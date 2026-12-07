@@ -49,8 +49,11 @@ Lemma shrincs_full_keygen_stateless_root seed structure seckey pubkey :
 Proof.
 move=> hk.
 rewrite /shrincs_keygen in hk.
-case hshape: ((nth (uint U8 0) structure 0 == FXMSS_SHAPE_UNBALANCED) ||
-  (nth (uint U8 0) structure 0 == FXMSS_SHAPE_BALANCED)) in hk; last discriminate.
+case hshape: ((nth (uint U8 0) structure 0 != FXMSS_SHAPE_UNBALANCED) &&
+  (nth (uint U8 0) structure 0 != FXMSS_SHAPE_BALANCED)) in hk; first discriminate.
+case hdepth: ((nth (uint U8 0) structure 0 == FXMSS_SHAPE_BALANCED) &&
+  (Z.to_nat (wunsigned (nth (uint U8 0) structure 1)) > BXMSS_MAX_DEPTH)) in hk;
+  first discriminate.
 case hroot: (xmss_node _ _ _ _ _ _) => [root|] in hk; last discriminate.
 case hsf: (fxmss_node _ _ _ _ _ _) => [sf_root|] in hk; last discriminate.
 have hsk := congr1 (fun x => (odflt (zeros 82, zeros 48) x).1) hk.
@@ -70,7 +73,7 @@ Qed.
 
 Lemma shrincs_full_keygen_pubkey seed structure seckey pubkey :
   shrincs_keygen seed structure = Some (seckey, pubkey) ->
-  pubkey = shrincs_extract_pubkey seckey.
+  pubkey = shrincs_pubkey_from_seckey seckey.
 Proof.
 move=> hk.
 have hrange : shrincs_slh_spec_node_range 9 0.

@@ -12,6 +12,7 @@ From mathcomp Require Import boot algebra word_ssrZ word.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 From Stdlib Require Import BinInt PeanoNat Bool Lia.
 From Shrincs Require Import spec.
+From Shrincs.internal.common Require Import stateful_projection.
 From Shrincs.internal.ssprove Require Import shape.
 From Shrincs.internal.ssprove.wots Require Import security.
 From Shrincs.internal.ssprove.fxmss Require Import
@@ -102,8 +103,13 @@ split; last exact: (@shrincs_fxmss_spec_honest_node_eq sk_seed pk_seed
 rewrite /fxmss_pubkey_from_sig shrincs_fxmss_spec_uint8_nat // /FXMSS_HEIGHT.
 rewrite size_cat size_tuple flatten_rows_size shrincs_fxmss_spec_honest_auth_size
   eqxx.
-have hindex : Z.ltb (wunsigned (wrepr U64 leaf_index))
-    (2 ^ Z.of_nat (minn 64 (255-leaf_height))) = true.
+have hindex : orb (FXMSS_INDEX_BITS <= 255 - leaf_height)
+    (Z.ltb (wunsigned (wrepr U64 leaf_index)) (2 ^ Z.of_nat (255 - leaf_height))).
+  case: (leqP FXMSS_INDEX_BITS (255 - leaf_height)) => // hm.
+  rewrite orFb.
+  have hmin : minn 64 (255 - leaf_height) = 255 - leaf_height.
+    by apply/minn_idPr; exact: ltnW hm.
+  rewrite hmin in hi.
   rewrite wunsigned_repr_small //.
   apply Z.ltb_lt.
   exact hi.
@@ -156,11 +162,11 @@ by rewrite size_cat size_tuple flatten_rows_size shrincs_fxmss_spec_honest_auth_
 Qed.
 
 Lemma shrincs_fxmss_spec_pubkey_fields (seckey : Bytes 82) :
-  slice (shrincs_extract_pubkey seckey) 0 16 = slice seckey 32 16 /\
-  slice (shrincs_extract_pubkey seckey) 16 16 = slice seckey 48 16 /\
-  slice (shrincs_extract_pubkey seckey) 32 16 = slice seckey 66 16.
+  slice (shrincs_pubkey_from_seckey seckey) 0 16 = slice seckey 32 16 /\
+  slice (shrincs_pubkey_from_seckey seckey) 16 16 = slice seckey 48 16 /\
+  slice (shrincs_pubkey_from_seckey seckey) 32 16 = slice seckey 66 16.
 Proof.
-have he : shrincs_extract_pubkey seckey =
+have he : shrincs_pubkey_from_seckey seckey =
     [tuple of slice seckey 32 16 ++ slice seckey 48 16 ++ slice seckey 66 16].
   apply: val_inj.
   change (slice seckey 32 (16+16) ++ slice seckey 66 16 =
@@ -199,11 +205,12 @@ Lemma shrincs_fxmss_spec_sign_correct (message ctx : seq UInt8) (seckey : Bytes 
     fxmss_pubkey_from_sig leaf_index leaf_height fsig
       (H_msg_sf R pk_seed root leaf_height leaf_index
         (shrincs_sf_bound_message message ctx (slice seckey 48 16))) pk_seed = Some root /\
-    shrincs_sf_verify message signature ctx (shrincs_extract_pubkey seckey) = true.
+    shrincs_sf_verify message signature ctx (shrincs_pubkey_from_seckey seckey) = true.
 Proof.
 cbn zeta.
 move=> hd hs hl hselect hroot hsign.
-rewrite /shrincs_sf_sign hselect in hsign.
+have [hshape hdepth] := shrincs_sf_leaf_select_structure _ _ _ _ hselect.
+rewrite /shrincs_sf_sign hshape hdepth hselect in hsign.
 case hdomain: (shrincs_sf_message_domain message ctx) in hsign; last discriminate.
 case hr: (PRF_msg_sf _ _ _ _ _) => [R|] in hsign; last discriminate.
 case hfs: (fxmss_sign _ _ _ _ _ _ _) => [fsig|] in hsign; last discriminate.
@@ -250,8 +257,7 @@ rewrite shrincs_fxmss_spec_uint8_nat // wunsigned_repr_small //.
 have he : FXMSS_HEIGHT - (255 - level) = level
   by rewrite /FXMSS_HEIGHT !subnE; lia.
 have hn : (level == Z.to_nat (wunsigned depth)) = false by apply/eqP; lia.
-have hl : (level < Z.to_nat (wunsigned depth))%N by apply/ltP; lia.
-rewrite he hn hl /=.
+rewrite he hn /=.
 case hg: ((0 < 255 - level) &&
   Z.ltb (2 * (2 ^ Z.of_nat level - 1) + 1) (2 ^ 64)); last by [].
 have hs : (level < 64)%coq_nat.
@@ -320,6 +326,7 @@ Lemma shrincs_fxmss_spec_keygen_root seed structure partner sk pk :
 Proof.
 rewrite /shrincs_sf_keygen.
 case: ifP => // hshape.
+case: ifP => // hdepth.
 case hr: fxmss_node => [root|] //.
 move=> [<- _].
 have [hks hpp hst hroot] := shrincs_fxmss_spec_secret_fields
@@ -335,6 +342,7 @@ Lemma shrincs_fxmss_spec_select_positive structure state i h :
   (0 < Z.to_nat (wunsigned (nth (uint U8 0) structure 1)))%coq_nat.
 Proof.
 rewrite /shrincs_sf_leaf_select.
+case: ifP => // _.
 case: state => [ctr|]; last discriminate.
 case: ifP => [/eqP hz|/eqP hn]; first discriminate.
 move=> _.
@@ -361,6 +369,7 @@ have hd255 : (d <= 255)%coq_nat.
 { case: b hd => /= hd; lia.
 }
 rewrite /shrincs_sf_leaf_select.
+case: ifP => // _.
 case: state => [ctr|]; last discriminate.
 fold d.
 rewrite hd0.
@@ -402,13 +411,19 @@ change (Nat.le (Nat.sub 255 (Nat.sub 254 (Z.to_nat (wunsigned ctr)))) d).
 lia.
 fold b.
 case hb: b; last discriminate.
-case hc: (Z.ltb (wunsigned ctr) (2 ^ Z.of_nat d)); last discriminate.
+case hc: (orb (FXMSS_INDEX_BITS <= d) (Z.ltb (wunsigned ctr) (2 ^ Z.of_nat d)));
+  last discriminate.
 move=> [<- <-].
 rewrite (shrincs_fxmss_spec_uint8_nat (z:=FXMSS_HEIGHT - d) (ltac:(rewrite /FXMSS_HEIGHT
   subnE; lia))).
 have he : Nat.sub 255 (Nat.sub 255 d) = d by lia.
 have hcpos := wunsigned_range ctr.
-move/Z.ltb_lt: hc => hc.
+(* At depth 64 the reference skips the bound, which every counter meets. *)
+have {}hc : (wunsigned ctr < 2 ^ Z.of_nat d)%Z.
+{ case/orP: hc => [/leP hbits|/Z.ltb_lt //].
+  have hd64 : d = 64.
+  { move: hd; rewrite hb /=; rewrite /FXMSS_INDEX_BITS in hbits; lia. }
+  by rewrite hd64; exact: hcpos.2. }
 rewrite /FXMSS_HEIGHT /shrincs_fxmss_spec_on_shape /shrincs_fxmss_spec_is_leaf !subnE he
   eqxx.
 split; last reflexivity.
@@ -448,7 +463,7 @@ move=> seed structure partner sk pk message ctx state signature hk hs.
 have hs' := hs.
 rewrite /shrincs_sf_sign in hs'.
 case: (shrincs_sf_message_domain message ctx) in hs'; last discriminate.
-case hsel: shrincs_sf_leaf_select => [[i h]|] in hs'; last discriminate.
+case hsel: shrincs_sf_leaf_select => [[i h]|] in hs'; last by move: hs'; do !case: ifP => //.
 have hd := shrincs_fxmss_spec_keygen_selected hk hsel.
 have [hon hleaf] := shrincs_fxmss_spec_select_correct hd hsel.
 have hr := shrincs_fxmss_spec_keygen_root hk.

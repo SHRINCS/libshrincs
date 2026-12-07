@@ -161,7 +161,7 @@ elim: z => [|z ih] i hs hk.
   rewrite !shrincs_fxmss_node_at_step //.
   case he: (shrincs_fxmss_spec_is_leaf b d 0 i).
   + by rewrite (hk _ (@shrincs_fxmss_prf_leaf_scheduled b d 0 i hl hs he)).
-  + by case: (if b then 255 - 0 < d else Z.eqb i 0).
+  + by [].
 -
   have hi := shrincs_fxmss_spec_index_bound hd hs.
   have hdf := shrincs_fxmss_spec_depth_bound hd.
@@ -172,7 +172,7 @@ elim: z => [|z ih] i hs hk.
   + by rewrite (hk _ (@shrincs_fxmss_prf_leaf_scheduled b d z.+1 i hl hs he)).
   +
     have [hlc hrc] := shrincs_fxmss_spec_on_shape_children hs he.
-    rewrite (shrincs_fxmss_spec_internal_test hs he) ltn0Sn subn1.
+    rewrite ltn0Sn subn1.
     rewrite (ih (2*i)%Z hlc hk) (ih (2*i+1)%Z hrc hk).
     reflexivity.
 Qed.

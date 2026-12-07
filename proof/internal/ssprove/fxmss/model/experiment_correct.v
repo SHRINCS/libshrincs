@@ -57,6 +57,6 @@ split.
 rewrite /fxmss_sf_verify_query /fxmss_sf_sign_query.
 rewrite hp hsel hr hpk hpartner hrt.
 reflexivity.
-change (shrincs_sf_verify_with_digest message signature ctx (shrincs_extract_pubkey sk) md = true).
+change (shrincs_sf_verify_with_digest message signature ctx (shrincs_pubkey_from_seckey sk) md = true).
 by rewrite /shrincs_sf_verify_with_digest /shrincs_sf_recover_with_digest hdom hp hpk hrt hrecover eqxx.
 Qed.

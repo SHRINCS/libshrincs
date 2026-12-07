@@ -178,11 +178,20 @@ Qed.
 Definition shrincs_fxmss_spec_recover_step pk z i (auth : seq UInt8) (node : Bytes 16) j
   :=
   let parent := FxmssTree (uint U8 (z + j + 1))
-    (wrepr U64 (shrincs_fxmss_spec_ancestor i (j + 1))) in
+    (wrepr U64 (shrincs_fxmss_spec_ancestor i j / 2)) in
   let sibling := slice auth (j * 16) 16 in
-  if Z.eqb (shrincs_fxmss_spec_ancestor i j mod 2) 1 then
-    H pk parent [tuple of sibling ++ node]
-  else H pk parent [tuple of node ++ sibling].
+  if Z.eqb (shrincs_fxmss_spec_ancestor i j mod 2) 0 then
+    H pk parent [tuple of node ++ sibling]
+  else H pk parent [tuple of sibling ++ node].
+
+(* The even branch first, as the reference writes it, is the odd branch first swapped. *)
+Lemma shrincs_fxmss_spec_parity_swap (x : Z) (A B : Bytes 16) :
+  (if Z.eqb (x mod 2) 0 then A else B) = (if Z.eqb (x mod 2) 1 then B else A).
+Proof.
+have hb := Z.mod_pos_bound x 2 ltac:(lia).
+by case: (Z.eqb_spec (x mod 2) 0) => h0; case: (Z.eqb_spec (x mod 2) 1) => h1 //;
+  exfalso; lia.
+Qed.
 
 Lemma shrincs_fxmss_spec_recover_honest_step sk pk b d z i j :
   shrincs_fxmss_spec_legal_shape b d -> shrincs_fxmss_spec_on_shape b d z i -> j < 255 -
@@ -207,9 +216,9 @@ rewrite (shrincs_fxmss_spec_honest_node_eq sk pk hd hp) in he.
 rewrite /shrincs_fxmss_spec_recover_step slice_flatten_rows
   (@shrincs_fxmss_spec_honest_auth_nth sk pk b d z i j hj).
 have ha : FxmssTree (uint U8 (z+j+1))
-    (wrepr U64 (shrincs_fxmss_spec_ancestor i (j+1))) =
+    (wrepr U64 (shrincs_fxmss_spec_ancestor i j / 2)) =
     FxmssTree (uint U8 (z+j).+1) (wrepr U64 (shrincs_fxmss_spec_ancestor i j / 2)).
-  by rewrite !addn1 shrincs_fxmss_spec_ancestor_succ.
+  by rewrite addn1.
 rewrite ha.
 have hnxt : shrincs_fxmss_spec_honest_node sk pk b d (z+j.+1)
   (shrincs_fxmss_spec_ancestor i j.+1) =
@@ -217,7 +226,8 @@ have hnxt : shrincs_fxmss_spec_honest_node sk pk b d (z+j.+1)
       / 2).
   by rewrite addnS shrincs_fxmss_spec_ancestor_succ.
 rewrite hnxt.
-by case: he.
+case: he => ->.
+exact: shrincs_fxmss_spec_parity_swap.
 Qed.
 
 Lemma shrincs_fxmss_spec_on_shape_root b d i : shrincs_fxmss_spec_on_shape b d 255 i ->

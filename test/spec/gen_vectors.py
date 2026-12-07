@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PINNED_COMMIT = "86cfca6ddcf79da87cd9a6d0ddc388cf43176b95"
+PINNED_COMMIT = "0dc3bf328c2e20527e726a8b09f76b4613740c7e"
 REFERENCE = "impl/shrincs.py"
 
 
@@ -113,6 +113,9 @@ def generate(s):
     for label, b, outlen in [("a", 4, 32), ("b", 13, 2), ("c", 1, 24), ("d", 8, 4), ("e", 7, 5)]:
         x = stretch("base_2b" + label, s.ceildiv(outlen * b, 8))
         w.case("base_2b", [("x", x), ("b", b), ("outlen", outlen)], s.base_2b(x, b, outlen))
+    # Three bytes for 39 bits: the reference reads the missing bytes as zero.
+    x = stretch("base_2bf", 3)
+    w.case("base_2b", [("x", x), ("b", 13), ("outlen", 3)], s.base_2b(x, 13, 3))
 
     for label, height, index, balanced, depth in LEAVES:
         pk_seed = stretch("pk_seed" + label, 16)
@@ -147,7 +150,7 @@ def generate(s):
                    s.wots_c_chain_iter(node, start, stop, pk_seed, height, index, 9))
 
         grinded = s.wots_c_grind_to_constant_sum(pk_seed, digest, height, index)
-        assert grinded is not None
+        assert not isinstance(grinded, s.Err)
         counter, indexes = grinded
         w.case("wots_c_grind_to_constant_sum",
                [("pk_seed", pk_seed), ("message_digest", digest)] + anchor, grinded)
@@ -164,7 +167,7 @@ def generate(s):
         w.case("wots_c_pubkey_gen",
                [("sk_seed", sk_seed), ("pk_seed", pk_seed)] + anchor + shape, public_key)
         signature = s.wots_c_sign(digest, sk_seed, pk_seed, height, index, balanced, depth)
-        assert signature is not None
+        assert not isinstance(signature, s.Err)
         w.case("wots_c_sign",
                [("message_digest", digest), ("sk_seed", sk_seed), ("pk_seed", pk_seed)]
                + anchor + shape, signature)

@@ -114,14 +114,12 @@ Lemma shrincs_fxmss_spec_node_at_step fuel sk pk b d z i :
   fxmss_node_at fuel.+1 sk (wrepr U64 i) (uint U8 z) pk b (uint U8 d) =
   if shrincs_fxmss_spec_is_leaf b d z i then
     Some (wots_c_pubkey_gen sk pk (uint U8 z) (wrepr U64 i) b (uint U8 d))
-  else if (if b then 255 - z < d else Z.eqb i 0) then
-    if (0 < z) && Z.ltb (2*i+1) (2^64) then
-      if fxmss_node_at fuel sk (wrepr U64 (2*i)) (uint U8 (z-1)) pk b (uint U8 d)
-        is Some l then
-        if fxmss_node_at fuel sk (wrepr U64 (2*i+1)) (uint U8 (z-1)) pk b (uint U8 d)
-          is Some r then
-          Some (H pk (FxmssTree (uint U8 z) (wrepr U64 i)) [tuple of l ++ r])
-        else None
+  else if (0 < z) && Z.ltb (2*i+1) (2^64) then
+    if fxmss_node_at fuel sk (wrepr U64 (2*i)) (uint U8 (z-1)) pk b (uint U8 d)
+      is Some l then
+      if fxmss_node_at fuel sk (wrepr U64 (2*i+1)) (uint U8 (z-1)) pk b (uint U8 d)
+        is Some r then
+        Some (H pk (FxmssTree (uint U8 z) (wrepr U64 i)) [tuple of l ++ r])
       else None
     else None
   else None.
@@ -130,25 +128,6 @@ move=> hz hd hi.
 cbn [fxmss_node_at].
 rewrite !shrincs_fxmss_spec_uint8_nat // /FXMSS_HEIGHT /shrincs_fxmss_spec_is_leaf.
 rewrite !shrincs_fxmss_spec_word_eq wunsigned_repr_small //.
-Qed.
-
-Lemma shrincs_fxmss_spec_internal_test b d z i :
-  shrincs_fxmss_spec_on_shape b d z i -> shrincs_fxmss_spec_is_leaf b d z i = false ->
-  (if b then 255 - z < d else Z.eqb i 0) = true.
-Proof.
-move=> [[hz hdepth] [hi hbound]].
-rewrite /shrincs_fxmss_spec_is_leaf.
-move/orb_false_iff=> [hne hside].
-case: b hbound hside => hbound hside.
-- (* Balanced tree: a nonleaf is strictly above the requested depth. *)
-  apply/ltP.
-  rewrite subnE.
-  have hned : Nat.sub 255 z <> d.
-    move=> he.
-    by rewrite subnE he eqxx in hne.
-  lia.
-- case: hbound => [-> | [hi1 _]]; first reflexivity.
-  by rewrite hi1 /= in hside.
 Qed.
 
 Lemma shrincs_fxmss_spec_node_at_total sk pk b d z i :
@@ -180,7 +159,7 @@ elim: z i => [|z ih] i hd hs.
     have [r her] := ih (2*i+1)%Z hd hr.
     have hir := shrincs_fxmss_spec_index_bound hd hr.
     have htest : Z.ltb (2*i+1) (2^64) = true by apply Z.ltb_lt; exact hir.2.
-    rewrite (shrincs_fxmss_spec_internal_test hs he) htest ltn0Sn subn1 hel her.
+    rewrite htest ltn0Sn subn1 hel her.
     eexists; reflexivity.
 Qed.
 
@@ -267,7 +246,7 @@ have hzs : (z.+1 < 256)%coq_nat by have [[hheight _] _] := hs; lia.
 have htest : Z.ltb (2*i+1) (2^64) = true by apply Z.ltb_lt; exact hir.2.
 rewrite /fxmss_node !shrincs_fxmss_spec_uint8_nat // shrincs_fxmss_spec_node_at_step
   //.
-by rewrite hl (shrincs_fxmss_spec_internal_test hs hl) htest ltn0Sn subn1.
+by rewrite hl htest ltn0Sn subn1.
 Qed.
 
 Lemma shrincs_fxmss_spec_parent_node sk pk b d z i node sibling :

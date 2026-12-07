@@ -57,13 +57,13 @@ case eh: hedged.
   apply: r_shrincs_prf_literal_reply; first exact hrel.
   exact: (shrincs_prf_literal_stateless_finish
     (shrincs_prf_literal_tree (slice pk 0 16) (slice pk 16 16) (slice pk 32 16) sp)
-    ks kp next cm (Some random) secret tab hs ht hm).
+    ks kp next cm (Some random) secret tab hs ht hv hm).
 - rewrite /shrincs_prf_keyed_randomizer.
   cbn [bind].
   apply: r_shrincs_prf_literal_reply; first exact hrel.
   exact: (shrincs_prf_literal_stateless_finish
     (shrincs_prf_literal_tree (slice pk 0 16) (slice pk 16 16) (slice pk 32 16) sp)
-    ks kp next cm None secret tab hs ht hm).
+    ks kp next cm None secret tab hs ht hv hm).
 Qed.
 
 Lemma r_shrincs_prf_literal_sign_stateful (hedged : bool)

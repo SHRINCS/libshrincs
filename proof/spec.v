@@ -7,7 +7,7 @@
 (** * Shrincs.spec: the full SHRINCS reference
 
     A transcription of impl/shrincs.py from shrincs-bip, commit
-    4fe68e3a68fd58be6b0e19436ff6fb7a3357a291.
+    0dc3bf328c2e20527e726a8b09f76b4613740c7e.
 
     WOTS+C, WOTS-TW, FXMSS, XMSS, the hypertree and FORS preserve
     the reference names, parameter order and loop structure. Decreasing
@@ -16,13 +16,16 @@
     The [shrincs_sf_*] functions retain the stateful projections: key
     generation takes the partner root as input, and signing and verification
     omit the stateless fallback. The envelope helpers factor expressions
-    from the full functions. The unused alternative WOTS-TW message map
-    and Python annotation metadata are omitted.
+    from the full functions. The unused alternative WOTS-TW message map,
+    the informational constants, the error class definitions and Python
+    annotation metadata are omitted.
 
     How the Python is rendered:
 
     - [UInt8] to [UInt64] are the machine words [u8] to [u64], [Bytes n] is [n.-tuple u8], and a Python [bytes] of no fixed length is [seq u8]. [Optional] is [option].
+    - A [Result] is [option] as well: [Err(...)] is [None], whichever [ShrincsError] it carries. The two error classes are not distinguished.
     - A [UIntN] that is only stored or serialised is a word. Loop counters, chain positions and base-2^b digits, which the Python counts with, are [nat]. [uint] converts one where it enters an address or a byte string.
+    - The reference defines [x << k] and [x >> k] on non-negative integers as exact shifts: multiplication by [2 ^ k] and floor division by [2 ^ k]. [node_index << 1] is written [2 * node_index].
     - [for i in range(n): out[i] = e] is [[tuple of [seq e | i <- iota 0 n]]], a loop that updates one variable is a [foldl], and the grinding loop that returns on its first hit is [for_first].
     - [x[a : a + n]] is [slice x a n].
     - For the tree and envelope functions, failed assertions, input-domain
@@ -80,10 +83,6 @@ Definition slice (x : seq UInt8) (start length : nat) : Bytes length :=
 (* range(start, stop) *)
 Definition range (start stop : nat) : seq nat := iota start (stop - start).
 
-(* A while loop needs a bound in Rocq. The one use below runs at most [fuel] times. *)
-Fixpoint while (S : Type) (fuel : nat) (cond : S -> bool) (body : S -> S) (s : S) : S :=
-  if fuel is fuel'.+1 then if cond s then while fuel' cond body (body s) else s else s.
-
 (* A for loop whose body returns on its first hit, and None if it runs out. *)
 Fixpoint for_first (A B : Type) (f : A -> option B) (s : seq A) : option B :=
   if s is x :: s' then if f x is Some y then Some y else for_first f s' else None.
@@ -112,17 +111,19 @@ Definition xor (n : nat) (s1 s2 : Bytes n) : Bytes n :=
   [tuple of [seq wxor (nth (uint U8 0) s1 i) (nth (uint U8 0) s2 i)
              | i <- iota 0 n]].
 
-Definition base_2b (x : seq UInt8) (b outlen : nat) : seq nat :=
+(* Both assertions hold for every nat argument. The inner loop refills
+   from x[j] if j < len(x) else 0. *)
+Definition base_2b (x : seq UInt8) (b out_len : nat) : seq nat :=
   let: (baseb, _, _, _) :=
-    foldl (fun '(baseb, j, acc, bits_filled) i =>
-        let: (j, acc, bits_filled) :=
-          while b (fun '(_, _, bits_filled) => bits_filled < b)
-            (fun '(j, acc, bits_filled) =>
-               (j + 1, acc * 2 ^ 8 + Z.to_nat (wunsigned (nth (uint U8 0) x j)), bits_filled + 8))
-            (j, acc, bits_filled) in
-        let bits_filled := bits_filled - b in
-        (set_nth 0 baseb i (acc %/ 2 ^ bits_filled), j, acc %% 2 ^ bits_filled, bits_filled))
-      (nseq outlen 0, 0, 0, 0) (iota 0 outlen) in
+    foldl (fun '(baseb, j, bits, total) out =>
+        let: (j, bits, total) :=
+          foldl (fun '(j, bits, total) _ =>
+              let byte := if j < size x then Z.to_nat (wunsigned (nth (uint U8 0) x j)) else 0 in
+              (j + 1, bits + 8, total * 2 ^ 8 + byte))
+            (j, bits, total) (iota 0 (ceildiv (if b > bits then b - bits else 0) 8)) in
+        let bits := bits - b in
+        (set_nth 0 baseb out (total %/ 2 ^ bits), j, bits, total %% 2 ^ bits))
+      (nseq out_len 0, 0, 0, 0) (iota 0 out_len) in
   baseb.
 
 (*  Parameters  *)
@@ -134,6 +135,11 @@ Definition SPHX_XMSS_HEIGHT : nat := 9.
 Definition SPHX_FORS_HEIGHT : nat := 13.
 Definition SPHX_FORS_COUNT : nat := 10.
 Definition FXMSS_HEIGHT : nat := 255.
+Definition BXMSS_MAX_DEPTH : nat := 64.
+Definition FXMSS_INDEX_BITS : nat := 64.
+
+Lemma BXMSS_MAX_DEPTH_le_FXMSS_INDEX_BITS : BXMSS_MAX_DEPTH <= FXMSS_INDEX_BITS.
+Proof. by []. Qed.
 
 (*  Derived constants  *)
 Definition WOTS_TW_CHAIN_COUNT1 : nat := ceildiv 128 WOTS_TW_CHAIN_BITS.
@@ -146,7 +152,10 @@ Definition WOTS_TW_CHAINS_SIZE : nat := WOTS_TW_CHAIN_COUNT * 16.
 Definition WOTS_C_CHAIN_COUNT : nat := ceildiv 128 WOTS_C_CHAIN_BITS.
 Definition WOTS_C_CHAINS_SIZE : nat := WOTS_C_CHAIN_COUNT * 16.
 Definition WOTS_C_CONSTANT_SUM : nat :=
-  ceildiv (WOTS_C_CHAIN_COUNT * (2 ^ WOTS_C_CHAIN_BITS - 1)) 2.
+  ceildiv
+    ((WOTS_C_CHAIN_COUNT - 1) * (2 ^ WOTS_C_CHAIN_BITS - 1)
+     + 2 ^ WOTS_C_CHAIN_BITS - 2 ^ (WOTS_C_CHAIN_BITS * WOTS_C_CHAIN_COUNT - 128))
+    2.
 
 Definition SPHX_XMSS_SIGNATURE_SIZE : nat := WOTS_TW_CHAINS_SIZE + 16 * SPHX_XMSS_HEIGHT.
 Definition HYPERTREE_SIGNATURE_SIZE : nat := SPHX_LAYER_COUNT * SPHX_XMSS_SIGNATURE_SIZE.
@@ -284,7 +293,7 @@ Definition H (pk_seed : Bytes 16) (ADRS : Address) (M_2 : Bytes 32) : Bytes 16 :
 
 Definition H_grind (pk_seed : Bytes 16) (ADRS : Address) (digest : Bytes 32) (counter : UInt16)
     : Bytes 16 :=
-  slice (sha256 (pk_seed ++ zeros 48 ++ slice (to_bytes ADRS) 0 10 ++ digest ++ zeros 4
+  slice (sha256 (pk_seed ++ zeros 48 ++ slice (to_bytes ADRS) 0 10 ++ digest ++ zeros 8
                  ++ int_to_bytes counter 2)) 0 16.
 
 Definition PRF (pk_seed sk_seed : Bytes 16) (ADRS : Address) : Bytes 16 :=
@@ -506,8 +515,9 @@ Definition hypertree_verify (message : Bytes 16) (signature : Bytes HYPERTREE_SI
 
 (*  FXMSS algorithms  *)
 
-(* Fuel bounds decreasing byte heights. Check the leaf case
-   before the Python assertions; check child coordinates before word conversion. *)
+(* Fuel bounds decreasing byte heights. Check child coordinates before word
+   conversion: a child below height zero or at index 2^64 or more is outside
+   the reference domain. *)
 Fixpoint fxmss_node_at (fuel : nat) (sk_seed : Bytes 16) (node_index : UInt64)
     (node_height : UInt8) (pk_seed : Bytes 16) (tree_balanced : bool)
     (tree_depth : UInt8) : option (Bytes 16) :=
@@ -517,8 +527,7 @@ Fixpoint fxmss_node_at (fuel : nat) (sk_seed : Bytes 16) (node_index : UInt64)
     if (node_depth == Z.to_nat (wunsigned tree_depth)) ||
        (~~ tree_balanced && (node_index == uint U64 1)) then
       Some (wots_c_pubkey_gen sk_seed pk_seed node_height node_index tree_balanced tree_depth)
-    else if (if tree_balanced then node_depth < Z.to_nat (wunsigned tree_depth)
-             else node_index == uint U64 0) then
+    else
       let lchild_index := Z.mul 2 (wunsigned node_index) in
       if (0 < height) && Z.ltb (Z.add lchild_index 1) (Z.pow 2 64) then
         let child_height := uint U8 (height - 1) in
@@ -530,7 +539,6 @@ Fixpoint fxmss_node_at (fuel : nat) (sk_seed : Bytes 16) (node_index : UInt64)
           else None
         else None
       else None
-    else None
   else None.
 
 Definition fxmss_node (sk_seed : Bytes 16) (node_index : UInt64) (node_height : UInt8)
@@ -548,10 +556,10 @@ Definition fxmss_sign (message_digest : Bytes 32) (sk_seed : Bytes 16)
       else (leaf_index == uint U64 1) || (leaf_depth == Z.to_nat (wunsigned tree_depth))) then
     if wots_c_sign message_digest sk_seed pk_seed leaf_height leaf_index
          tree_balanced tree_depth is Some sig then
-      foldl (fun sig j =>
+      foldl (fun sig level =>
         if sig is Some sig then
-          let sibling_index := Z.lxor (Z.div (wunsigned leaf_index) (Z.pow 2 (Z.of_nat j))) 1 in
-          let sibling_height := height + j in
+          let sibling_index := Z.lxor (Z.div (wunsigned leaf_index) (Z.pow 2 (Z.of_nat level))) 1 in
+          let sibling_height := height + level in
           if Z.ltb sibling_index (Z.pow 2 64) && (sibling_height < 256) then
             if fxmss_node sk_seed (wrepr U64 sibling_index) (uint U8 sibling_height)
                  pk_seed tree_balanced tree_depth is Some sibling then
@@ -569,18 +577,20 @@ Definition fxmss_pubkey_from_sig (leaf_index : UInt64) (leaf_height : UInt8)
   let height := Z.to_nat (wunsigned leaf_height) in
   let leaf_depth := FXMSS_HEIGHT - height in
   if (size signature == 2 + WOTS_C_CHAINS_SIZE + leaf_depth * 16) &&
-     Z.ltb (wunsigned leaf_index) (Z.pow 2 (Z.of_nat (minn 64 leaf_depth))) then
+     ((FXMSS_INDEX_BITS <= leaf_depth) ||
+      Z.ltb (wunsigned leaf_index) (Z.pow 2 (Z.of_nat leaf_depth))) then
     let wots_sig := slice signature 0 (2 + WOTS_C_CHAINS_SIZE) in
     let xmss_auth := drop (2 + WOTS_C_CHAINS_SIZE) signature in
     if wots_c_pubkey_from_sig wots_sig message_digest pk_seed leaf_height leaf_index
       is Some node then
-      Some (foldl (fun (node : Bytes 16) k =>
-        let parent := FxmssTree (uint U8 (height + k + 1))
-          (wrepr U64 (Z.div (wunsigned leaf_index) (Z.pow 2 (Z.of_nat (k + 1))))) in
-        let sibling := slice xmss_auth (k * 16) 16 in
-        if Z.eqb (Z.modulo (Z.div (wunsigned leaf_index) (Z.pow 2 (Z.of_nat k))) 2) 1 then
-          H pk_seed parent [tuple of sibling ++ node]
-        else H pk_seed parent [tuple of node ++ sibling]) node (range 0 leaf_depth))
+      Some (foldl (fun (node : Bytes 16) level =>
+        let ancestor_index := Z.div (wunsigned leaf_index) (Z.pow 2 (Z.of_nat level)) in
+        let parent := FxmssTree (uint U8 (height + level + 1))
+          (wrepr U64 (Z.div ancestor_index 2)) in
+        let sibling := slice xmss_auth (level * 16) 16 in
+        if Z.eqb (Z.modulo ancestor_index 2) 0 then
+          H pk_seed parent [tuple of node ++ sibling]
+        else H pk_seed parent [tuple of sibling ++ node]) node (range 0 leaf_depth))
     else None
   else None.
 
@@ -720,58 +730,72 @@ Definition slh_dsa_verify (message signature ctx : seq UInt8) (pk_seed sl_root :
 Definition shrincs_keygen (seed : Bytes 48) (sf_structure : Bytes 2)
     : option (Bytes 82 * Bytes 48) :=
   let tree_shape := nth (uint U8 0) sf_structure 0 in
-  if (tree_shape == FXMSS_SHAPE_UNBALANCED) || (tree_shape == FXMSS_SHAPE_BALANCED) then
-    let sk_seed := slice seed 0 16 in
-    let sk_prf := slice seed 16 16 in
-    let pk_seed := slice seed 32 16 in
-    if xmss_node sk_seed (uint U32 0) (uint U32 SPHX_XMSS_HEIGHT) pk_seed
-         (uint U8 (SPHX_LAYER_COUNT - 1)) (uint U64 0) is Some sl_root then
-      let tree_balanced := tree_shape == FXMSS_SHAPE_BALANCED in
-      if fxmss_node sk_seed (uint U64 0) (uint U8 FXMSS_HEIGHT) pk_seed
-           tree_balanced (nth (uint U8 0) sf_structure 1) is Some sf_root then
-        Some ([tuple of sk_seed ++ sk_prf ++ pk_seed ++ sl_root ++ sf_structure ++ sf_root],
-              [tuple of pk_seed ++ sl_root ++ sf_root])
-      else None
-    else None
-  else None.
+  let tree_depth := nth (uint U8 0) sf_structure 1 in
+  if (tree_shape != FXMSS_SHAPE_UNBALANCED) && (tree_shape != FXMSS_SHAPE_BALANCED) then None
+  else
+    let tree_balanced := tree_shape == FXMSS_SHAPE_BALANCED in
+    if tree_balanced && (Z.to_nat (wunsigned tree_depth) > BXMSS_MAX_DEPTH) then None
+    else
+      let sk_seed := slice seed 0 16 in
+      let sk_prf := slice seed 16 16 in
+      let pk_seed := slice seed 32 16 in
+      if xmss_node sk_seed (uint U32 0) (uint U32 SPHX_XMSS_HEIGHT) pk_seed
+           (uint U8 (SPHX_LAYER_COUNT - 1)) (uint U64 0) is Some sl_root then
+        if fxmss_node sk_seed (uint U64 0) (uint U8 FXMSS_HEIGHT) pk_seed
+             tree_balanced tree_depth is Some sf_root then
+          Some ([tuple of sk_seed ++ sk_prf ++ pk_seed ++ sl_root ++ sf_structure ++ sf_root],
+                [tuple of pk_seed ++ sl_root ++ sf_root])
+        else None
+      else None.
 
 (* Stateful projection: the stateless root is supplied as
    partner. This does not implement the stateless root computation. *)
 Definition shrincs_sf_keygen (seed : Bytes 48) (sf_structure : Bytes 2)
     (partner : Bytes 16) : option (Bytes 82 * Bytes 48) :=
   let tree_shape := nth (uint U8 0) sf_structure 0 in
-  if (tree_shape == FXMSS_SHAPE_UNBALANCED) || (tree_shape == FXMSS_SHAPE_BALANCED) then
-    let sk_seed := slice seed 0 16 in
-    let sk_prf := slice seed 16 16 in
-    let pk_seed := slice seed 32 16 in
-    let sl_root := partner in
+  let tree_depth := nth (uint U8 0) sf_structure 1 in
+  if (tree_shape != FXMSS_SHAPE_UNBALANCED) && (tree_shape != FXMSS_SHAPE_BALANCED) then None
+  else
     let tree_balanced := tree_shape == FXMSS_SHAPE_BALANCED in
-    if fxmss_node sk_seed (uint U64 0) (uint U8 FXMSS_HEIGHT) pk_seed
-         tree_balanced (nth (uint U8 0) sf_structure 1) is Some sf_root then
-      Some ([tuple of sk_seed ++ sk_prf ++ pk_seed ++ sl_root ++ sf_structure ++ sf_root],
-            [tuple of pk_seed ++ sl_root ++ sf_root])
-    else None
-  else None.
+    if tree_balanced && (Z.to_nat (wunsigned tree_depth) > BXMSS_MAX_DEPTH) then None
+    else
+      let sk_seed := slice seed 0 16 in
+      let sk_prf := slice seed 16 16 in
+      let pk_seed := slice seed 32 16 in
+      let sl_root := partner in
+      if fxmss_node sk_seed (uint U64 0) (uint U8 FXMSS_HEIGHT) pk_seed
+           tree_balanced tree_depth is Some sf_root then
+        Some ([tuple of sk_seed ++ sk_prf ++ pk_seed ++ sl_root ++ sf_structure ++ sf_root],
+              [tuple of pk_seed ++ sl_root ++ sf_root])
+      else None.
 
-Definition shrincs_extract_pubkey (shrincs_seckey : Bytes 82) : Bytes 48 :=
+Definition shrincs_pubkey_from_seckey (shrincs_seckey : Bytes 82) : Bytes 48 :=
   [tuple of slice shrincs_seckey 32 32 ++ slice shrincs_seckey 66 16].
 
-(* The result retains Python's (index, height) order. *)
+(* The result retains Python's (index, height) order. A failed assertion is
+   None as well, which shrincs_sign never confuses with an unavailable leaf
+   because it validates the structure first. *)
 Definition shrincs_sf_leaf_select (sf_structure : Bytes 2) (state_ctr : option UInt64)
     : option (UInt64 * UInt8) :=
-  if state_ctr is Some state_ctr then
-    let tree_shape := nth (uint U8 0) sf_structure 0 in
-    let tree_depth := Z.to_nat (wunsigned (nth (uint U8 0) sf_structure 1)) in
-    if tree_depth == 0 then None
-    else if tree_shape == FXMSS_SHAPE_UNBALANCED then
-      if Z.eqb (wunsigned state_ctr) (Z.of_nat tree_depth) then
-        Some (uint U64 0, uint U8 (FXMSS_HEIGHT - tree_depth))
-      else if Z.ltb (wunsigned state_ctr) (Z.of_nat tree_depth) then
-        Some (uint U64 1, uint U8 (FXMSS_HEIGHT - 1 - Z.to_nat (wunsigned state_ctr)))
-      else None
-    else if tree_shape == FXMSS_SHAPE_BALANCED then
-      if Z.ltb (wunsigned state_ctr) (Z.pow 2 (Z.of_nat tree_depth)) then
-        Some (state_ctr, uint U8 (FXMSS_HEIGHT - tree_depth))
+  if ((nth (uint U8 0) sf_structure 0 == FXMSS_SHAPE_UNBALANCED) ||
+      (nth (uint U8 0) sf_structure 0 == FXMSS_SHAPE_BALANCED)) &&
+     ((nth (uint U8 0) sf_structure 0 != FXMSS_SHAPE_BALANCED) ||
+      (Z.to_nat (wunsigned (nth (uint U8 0) sf_structure 1)) <= BXMSS_MAX_DEPTH)) then
+    if state_ctr is Some state_ctr then
+      let tree_shape := nth (uint U8 0) sf_structure 0 in
+      let tree_depth := Z.to_nat (wunsigned (nth (uint U8 0) sf_structure 1)) in
+      if tree_depth == 0 then None
+      else if tree_shape == FXMSS_SHAPE_UNBALANCED then
+        if Z.eqb (wunsigned state_ctr) (Z.of_nat tree_depth) then
+          Some (uint U64 0, uint U8 (FXMSS_HEIGHT - tree_depth))
+        else if Z.ltb (wunsigned state_ctr) (Z.of_nat tree_depth) then
+          Some (uint U64 1, uint U8 (FXMSS_HEIGHT - 1 - Z.to_nat (wunsigned state_ctr)))
+        else None
+      else if tree_shape == FXMSS_SHAPE_BALANCED then
+        if (tree_depth >= FXMSS_INDEX_BITS) ||
+           Z.ltb (wunsigned state_ctr) (Z.pow 2 (Z.of_nat tree_depth)) then
+          Some (state_ctr, uint U8 (FXMSS_HEIGHT - tree_depth))
+        else None
       else None
     else None
   else None.
@@ -787,7 +811,7 @@ Definition shrincs_sf_bound_message (message ctx : seq UInt8) (sl_root : Bytes 1
   int_to_bytes (uint U8 0) 1 ++ int_to_bytes (uint U8 (size ctx)) 1 ++ ctx ++ sl_root ++ message.
 
 Definition shrincs_sf_index_size (leaf_height : UInt8) : nat :=
-  ceildiv (minn (FXMSS_HEIGHT - Z.to_nat (wunsigned leaf_height)) 64) 8.
+  ceildiv (minn (FXMSS_HEIGHT - Z.to_nat (wunsigned leaf_height)) FXMSS_INDEX_BITS) 8.
 
 Definition shrincs_sf_signature_size (leaf_height : UInt8) : nat :=
   17 + shrincs_sf_index_size leaf_height + 2 + WOTS_C_CHAINS_SIZE
@@ -812,17 +836,23 @@ Definition shrincs_sf_sign (message ctx : seq UInt8) (shrincs_seckey : Bytes 82)
     let sl_root := slice shrincs_seckey 48 16 in
     let sf_structure := slice shrincs_seckey 64 2 in
     let sf_root := slice shrincs_seckey 66 16 in
-    if shrincs_sf_leaf_select sf_structure state_ctr is Some (leaf_index, leaf_height) then
-      let bound_message := shrincs_sf_bound_message message ctx sl_root in
-      if PRF_msg_sf sk_prf pk_seed leaf_height leaf_index bound_message is Some R then
-        let message_digest := H_msg_sf R pk_seed sf_root leaf_height leaf_index bound_message in
-        let tree_balanced := nth (uint U8 0) sf_structure 0 == FXMSS_SHAPE_BALANCED in
-        if fxmss_sign message_digest sk_seed leaf_index leaf_height pk_seed tree_balanced
-             (nth (uint U8 0) sf_structure 1) is Some fxmss_signature then
-          shrincs_sf_encode leaf_height R leaf_index fxmss_signature
+    let tree_shape := nth (uint U8 0) sf_structure 0 in
+    let tree_depth := nth (uint U8 0) sf_structure 1 in
+    if (tree_shape != FXMSS_SHAPE_UNBALANCED) && (tree_shape != FXMSS_SHAPE_BALANCED) then None
+    else
+      let tree_balanced := tree_shape == FXMSS_SHAPE_BALANCED in
+      if tree_balanced && (Z.to_nat (wunsigned tree_depth) > BXMSS_MAX_DEPTH) then None
+      else
+        if shrincs_sf_leaf_select sf_structure state_ctr is Some (leaf_index, leaf_height) then
+          let bound_message := shrincs_sf_bound_message message ctx sl_root in
+          if PRF_msg_sf sk_prf pk_seed leaf_height leaf_index bound_message is Some R then
+            let message_digest := H_msg_sf R pk_seed sf_root leaf_height leaf_index bound_message in
+            if fxmss_sign message_digest sk_seed leaf_index leaf_height pk_seed tree_balanced
+                 tree_depth is Some fxmss_signature then
+              shrincs_sf_encode leaf_height R leaf_index fxmss_signature
+            else None
+          else None
         else None
-      else None
-    else None
   else None.
 
 (* Parsing refuses the stateless indicator, validates the
@@ -839,9 +869,9 @@ Definition shrincs_sf_parse (signature : seq UInt8)
       if size signature == shrincs_sf_signature_size leaf_height then
         let R := slice signature 1 16 in
         let leaf_index := int_from_bytes U64 (slice signature 17 leaf_index_size) in
-        if Z.ltb (wunsigned leaf_index) (Z.pow 2 (Z.of_nat (minn 64 leaf_depth))) then
-          Some (leaf_height, R, leaf_index, drop (17 + leaf_index_size) signature)
-        else None
+        if (leaf_depth < FXMSS_INDEX_BITS) &&
+           Z.leb (Z.pow 2 (Z.of_nat leaf_depth)) (wunsigned leaf_index) then None
+        else Some (leaf_height, R, leaf_index, drop (17 + leaf_index_size) signature)
       else None
     else None
   else None.
@@ -862,7 +892,8 @@ Definition shrincs_sf_verify (message signature ctx : seq UInt8) (shrincs_pubkey
     else false
   else false.
 
-(* Stateful signing failures propagate; only an unavailable leaf selects the fallback. *)
+(* An invalid structure and stateful signing failures propagate; only an
+   unavailable leaf selects the fallback. *)
 Definition shrincs_sign (message ctx : seq UInt8) (shrincs_seckey : Bytes 82)
     (state_ctr : option UInt64) (opt_rand : option (Bytes 16)) : option (seq UInt8) :=
   if shrincs_sf_message_domain message ctx then
@@ -872,21 +903,27 @@ Definition shrincs_sign (message ctx : seq UInt8) (shrincs_seckey : Bytes 82)
     let sl_root := slice shrincs_seckey 48 16 in
     let sf_structure := slice shrincs_seckey 64 2 in
     let sf_root := slice shrincs_seckey 66 16 in
-    if shrincs_sf_leaf_select sf_structure state_ctr is Some (leaf_index, leaf_height) then
-      let bound_message := shrincs_sf_bound_message message ctx sl_root in
-      if PRF_msg_sf sk_prf pk_seed leaf_height leaf_index bound_message is Some R then
-        let message_digest := H_msg_sf R pk_seed sf_root leaf_height leaf_index bound_message in
-        let tree_balanced := nth (uint U8 0) sf_structure 0 == FXMSS_SHAPE_BALANCED in
-        if fxmss_sign message_digest sk_seed leaf_index leaf_height pk_seed tree_balanced
-             (nth (uint U8 0) sf_structure 1) is Some fxmss_signature then
-          shrincs_sf_encode leaf_height R leaf_index fxmss_signature
-        else None
-      else None
+    let tree_shape := nth (uint U8 0) sf_structure 0 in
+    let tree_depth := nth (uint U8 0) sf_structure 1 in
+    if (tree_shape != FXMSS_SHAPE_UNBALANCED) && (tree_shape != FXMSS_SHAPE_BALANCED) then None
     else
-      if slh_dsa_sign (sf_root ++ message) ctx sk_seed sk_prf pk_seed sl_root opt_rand
-        is Some signature then
-        Some (int_to_bytes (uint U8 FXMSS_HEIGHT) 1 ++ signature)
-      else None
+      let tree_balanced := tree_shape == FXMSS_SHAPE_BALANCED in
+      if tree_balanced && (Z.to_nat (wunsigned tree_depth) > BXMSS_MAX_DEPTH) then None
+      else
+        if shrincs_sf_leaf_select sf_structure state_ctr is Some (leaf_index, leaf_height) then
+          let bound_message := shrincs_sf_bound_message message ctx sl_root in
+          if PRF_msg_sf sk_prf pk_seed leaf_height leaf_index bound_message is Some R then
+            let message_digest := H_msg_sf R pk_seed sf_root leaf_height leaf_index bound_message in
+            if fxmss_sign message_digest sk_seed leaf_index leaf_height pk_seed tree_balanced
+                 tree_depth is Some fxmss_signature then
+              shrincs_sf_encode leaf_height R leaf_index fxmss_signature
+            else None
+          else None
+        else
+          if slh_dsa_sign (sf_root ++ message) ctx sk_seed sk_prf pk_seed sl_root opt_rand
+            is Some signature then
+            Some (int_to_bytes (uint U8 FXMSS_HEIGHT) 1 ++ signature)
+          else None
   else None.
 
 Definition shrincs_verify (message signature ctx : seq UInt8) (shrincs_pubkey : Bytes 48)
