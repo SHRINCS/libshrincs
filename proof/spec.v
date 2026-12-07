@@ -6,7 +6,7 @@
 
 (** * Shrincs.spec: the WOTS+C slice of the SHRINCS reference
 
-    A transcription of impl/shrincs.py from shrincs-bip, branch bipscript, commit 6f9c7a5bb7c8227a3a86953046654404559591db. Read it side by side with that file. Sections, names, parameter order and loop structure are the Python's. Only what WOTS+C uses is transcribed: the stateless path, FXMSS, HMAC and [xor] are left out.
+    A transcription of impl/shrincs.py from shrincs-bip, branch main, commit f6ec72bce4835a4b881a759c464c34c1aeb6d7a8. Read it side by side with that file. Sections, names, parameter order and loop structure are the Python's. Only what WOTS+C uses is transcribed: the stateless path, FXMSS, HMAC and [xor] are left out.
 
     How the Python is rendered:
 

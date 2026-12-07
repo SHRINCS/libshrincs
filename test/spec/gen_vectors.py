@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PINNED_COMMIT = "6f9c7a5bb7c8227a3a86953046654404559591db"
+PINNED_COMMIT = "f6ec72bce4835a4b881a759c464c34c1aeb6d7a8"
 REFERENCE = "impl/shrincs.py"
 
 
