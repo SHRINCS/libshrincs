@@ -17,13 +17,17 @@ function need(name) {
   return field[name]
 }
 
-# "0a1b" becomes "[:: 10; 27]", and "empty" becomes "[::]".
-function bytes(hex,    list, position) {
+# "0a1b" becomes "[:: 10; 27]", and "empty" becomes "[::]". Each digit's value is its
+# position in "0123456789abcdef", so no awk extension is needed.
+function bytes(hex,    list, position, high, low) {
   if (hex == "empty") return "[::]"
   if (hex !~ /^([0-9a-f][0-9a-f])+$/) fail("not a hex byte string: " hex)
   list = ""
-  for (position = 1; position < length(hex); position += 2)
-    list = list (position > 1 ? "; " : "") strtonum("0x" substr(hex, position, 2))
+  for (position = 1; position < length(hex); position += 2) {
+    high = index("0123456789abcdef", substr(hex, position, 1)) - 1
+    low = index("0123456789abcdef", substr(hex, position + 1, 1)) - 1
+    list = list (position > 1 ? "; " : "") (16 * high + low)
+  }
   return "[:: " list "]"
 }
 
