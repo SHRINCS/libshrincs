@@ -173,7 +173,7 @@
    test/runner.c))
  (action
   (system
-    "out=$(clang-tidy --quiet --warnings-as-errors='*' %{sources} -- -std=c99 -Isrc -Iinclude -Itest -D_DEFAULT_SOURCE=1 $(echo | gcc -E -Wp,-v -xc - 2>&1 | sed -n 's|^ \\(/.*\\)|-isystem \\1|p') 2>&1) || { echo \"$out\"; exit 1; }")))
+    "out=$(clang-tidy --quiet --warnings-as-errors='*' %{sources} -- -std=c11 -Isrc -Iinclude -Itest -D_DEFAULT_SOURCE=1 $(echo | gcc -E -Wp,-v -xc - 2>&1 | sed -n 's|^ \\(/.*\\)|-isystem \\1|p') 2>&1) || { echo \"$out\"; exit 1; }")))
 
 ; ----- Everything -------------------------------------------------------------
 
