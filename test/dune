@@ -8,6 +8,7 @@
 ;   dune build @test/check-ccomp    CompCert
 ;   dune build @test/check-fanalyzer  gcc's static analyzer (compile only)
 ;   dune build @test/check-ct       ctgrind under gcc, clang and CompCert
+;   dune build @test/check-cxx      the public header from C++
 ;   dune build @test/spec-test      proof/spec.v against the reference vectors
 ;
 ; _DEFAULT_SOURCE exposes glibc's getrandom(2) and getline(3) to every test
@@ -147,6 +148,32 @@
 (alias
  (name check-fanalyzer)
  (deps main-fanalyzer))
+
+; ----- c++ callers -------------------------------------------------------------
+
+; Bitcoin Core and BoringSSL are C++, so the public header must compile as C++
+; and give its functions C linkage.
+
+(rule
+ (target cxx-api)
+ (deps
+  (:source cxx/api.cpp)
+  (:library ../lib/gcc/libshrincs.a)
+  (glob_files ../include/*.h))
+ (action
+  (run g++ -std=c++11 -Wall -Wextra -Wpedantic -Werror -O2 -I../include -o %{target} %{source}
+    %{library})))
+
+(rule
+ (alias check-cxx)
+ (deps cxx-api)
+ (action
+  (run ./cxx-api)))
+
+(alias
+ (name runtest)
+ (deps
+  (alias check-cxx)))
 
 ; ----- ctgrind ----------------------------------------------------------------
 
