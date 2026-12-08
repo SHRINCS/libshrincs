@@ -96,11 +96,13 @@
             pkgs.clang
             pkgs.dune_3
             pkgs.gcc
+            pkgs.git
             pkgs.gmp
             pkgs.gmp.dev
             pkgs.gnumake
             pkgs.m4
             pkgs.pkg-config
+            pkgs.python3
           ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
             pkgs.valgrind
           ] ++ [
