@@ -32,7 +32,7 @@
   (glob_files ../include/*.h)
   (glob_files ../src/*.h))
  (action
-  (run gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -I../src -I../include -I.
+  (run gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -I../src -I../include -I.
     -D_DEFAULT_SOURCE=1 -o %{target} %{sources} %{library})))
 
 (rule
@@ -58,7 +58,7 @@
   (glob_files ../include/*.h)
   (glob_files ../src/*.h))
  (action
-  (run gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined
+  (run gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined
     -fno-omit-frame-pointer -fno-sanitize-recover=all -I../src -I../include -I.
     -D_DEFAULT_SOURCE=1 -o %{target} %{sources} %{library})))
 
@@ -87,7 +87,7 @@
   (glob_files ../include/*.h)
   (glob_files ../src/*.h))
  (action
-  (run clang -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=memory
+  (run clang -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=memory
     -fsanitize-memory-track-origins=2 -fno-omit-frame-pointer -fno-sanitize-recover=all
     -I../src -I../include -I. -D_DEFAULT_SOURCE=1 -o %{target} %{sources} %{library})))
 
@@ -141,7 +141,7 @@
   (glob_files ../include/*.h)
   (glob_files ../src/*.h))
  (action
-  (run gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -fanalyzer -I../src -I../include -I.
+  (run gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -fanalyzer -I../src -I../include -I.
     -D_DEFAULT_SOURCE=1 -o %{target} %{sources} %{library})))
 
 (alias
@@ -167,7 +167,7 @@
   (glob_files ../src/*.h))
  (action
   (system
-    "gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g -I../src -I../include $(pkg-config --cflags valgrind) -o %{target} %{source} %{library}")))
+    "gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -I../src -I../include $(pkg-config --cflags valgrind) -o %{target} %{source} %{library}")))
 
 (rule
  (target ctgrind-clang)
@@ -178,7 +178,7 @@
   (glob_files ../src/*.h))
  (action
   (system
-    "clang -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g -I../src -I../include $(pkg-config --cflags valgrind) -o %{target} %{source} %{library}")))
+    "clang -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -I../src -I../include $(pkg-config --cflags valgrind) -o %{target} %{source} %{library}")))
 
 (rule
  (target ctgrind-ccomp)
@@ -189,7 +189,7 @@
   (glob_files ../src/*.h))
  (action
   (system
-    "gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g -I../src -I../include $(pkg-config --cflags valgrind) -o %{target} %{source} %{library}")))
+    "gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -I../src -I../include $(pkg-config --cflags valgrind) -o %{target} %{source} %{library}")))
 
 (rule
  (alias check-ct)
