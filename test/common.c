@@ -4,15 +4,14 @@
  * Copyright (c) 2026 remix7531 <remix7531@mailbox.org>
  */
 
-/* _DEFAULT_SOURCE (for getrandom(2) and getline(3)) is set in test/dune so
+/* _DEFAULT_SOURCE (for getentropy(3) and getline(3)) is set in test/dune so
    every test TU sees the same feature-test gates. */
 
 #include "common.h"
 
-#include <errno.h>
 #include <stdio.h>
-#include <sys/random.h>
 #include <unistd.h>
+#include <sys/random.h>
 
 const char *status_str(enum test_status s)
 {
@@ -29,35 +28,20 @@ const char *status_str(enum test_status s)
     return "?";
 }
 
+/* getentropy(3) gives at most 256 bytes per call. */
+enum { ENTROPY_CHUNK = 256 };
+
 int fill_random(uint8_t *buf, size_t n)
 {
-    size_t off = 0;
-    while (off < n) {
-        ssize_t r = getrandom(buf + off, n - off, 0);
-        if (r < 0) {
-            if (errno == EINTR) {
-                continue;
-            }
-            if (errno == ENOSYS) {
-                break;
-            }
+    while (n > 0) {
+        size_t chunk = n < ENTROPY_CHUNK ? n : ENTROPY_CHUNK;
+        if (getentropy(buf, chunk) != 0) {
             return -1;
         }
-        if (r == 0) {
-            break;
-        } /* shouldn't happen on urandom; fall back */
-        off += (size_t)r;
+        buf += chunk;
+        n -= chunk;
     }
-    if (off == n) {
-        return 0;
-    }
-    FILE *f = fopen("/dev/urandom", "rb");
-    if (!f) {
-        return -1;
-    }
-    int rc = fread(buf + off, 1, n - off, f) == (n - off) ? 0 : -1;
-    (void)fclose(f);
-    return rc;
+    return 0;
 }
 
 int read_exact(FILE *f, void *buf, size_t n)
