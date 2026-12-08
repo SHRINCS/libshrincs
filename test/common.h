@@ -17,7 +17,7 @@ enum test_status { T_OK, T_FAIL, T_SKIP, T_ERROR };
 
 const char *status_str(enum test_status s);
 
-/* CSPRNG: getrandom(2) with EINTR retry; /dev/urandom fallback. */
+/* OS randomness using getentropy(3). Returns 0, or -1 if the system has none to give. */
 int fill_random(uint8_t *buf, size_t n);
 int read_exact(FILE *f, void *buf, size_t n);
 
