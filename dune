@@ -31,7 +31,7 @@
    (sandbox always))
   (action
    (progn
-    (run gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -I../../src -I../../include -c
+    (run gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -I../../src -I../../include -c
       %{sources})
     (system "ar rcs libshrincs.a *.o")))))
 
@@ -49,7 +49,7 @@
    (sandbox always))
   (action
    (progn
-    (run clang -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -I../../src -I../../include -c
+    (run clang -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -I../../src -I../../include -c
       %{sources})
     (system "ar rcs libshrincs.a *.o")))))
 
@@ -89,7 +89,7 @@
    (sandbox always))
   (action
    (progn
-    (run gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined
+    (run gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=address,undefined
       -fno-omit-frame-pointer -fno-sanitize-recover=all -I../../src -I../../include -c %{sources})
     (system "ar rcs libshrincs.a *.o")))))
 
@@ -107,7 +107,7 @@
    (sandbox always))
   (action
    (progn
-    (run clang -std=c99 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=memory
+    (run clang -std=c11 -Wall -Wextra -Wpedantic -Werror -O1 -g -fsanitize=memory
       -fsanitize-memory-track-origins=2 -fno-omit-frame-pointer -fno-sanitize-recover=all
       -I../../src -I../../include -c %{sources})
     (system "ar rcs libshrincs.a *.o")))))
@@ -126,7 +126,7 @@
    (sandbox always))
   (action
    (progn
-    (run gcc -std=c99 -Wall -Wextra -Wpedantic -Werror -O2 -fanalyzer -I../../src -I../../include
+    (run gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 -fanalyzer -I../../src -I../../include
       -c %{sources})
     (system "ar rcs libshrincs.a *.o")))))
 
