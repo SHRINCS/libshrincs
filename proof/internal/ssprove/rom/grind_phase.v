@@ -28,7 +28,8 @@ Context (T : thf) (Mb : choice_type)
 Lemma phase_query prp cap p t m : completed_preserves (phase_inv T)
     (query_body T Mb C anchor enc prp cap p false t m).
 Proof.
-apply: query_preserves; first exact: phase_row.
+apply: query_preserves; first exact: completed_ret_preserves.
+- exact: phase_row.
 all: by move=> h v hi; apply: phase_put hi.
 Qed.
 

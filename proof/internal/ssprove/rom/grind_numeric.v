@@ -35,7 +35,8 @@ Qed.
 Lemma numeric_query prp cap p t m : completed_preserves (numeric T q)
     (query_body T Mb C anchor enc prp cap p false t m).
 Proof.
-apply: query_preserves; first exact: numeric_row.
+apply: query_preserves; first exact: completed_ret_preserves.
+- exact: numeric_row.
 all: by move=> h v hn; apply: numeric_put hn.
 Qed.
 

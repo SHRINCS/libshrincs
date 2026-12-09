@@ -69,6 +69,7 @@ Definition query_body (real : bool) (t : th_T T) (m : Mb) :
   #put (tcr_tws_loc T) := rcons tws (anchor t) ;;
   owners ← get owners_loc ;;
   #put owners_loc := setm owners (anchor t) m ;;
+  (if real then pp ← get_pp T ;; ret tt else ret tt) ;;
   found ← search real t m (iota 0 cap) ;;
   match found with
   | Some (y, i) =>
@@ -145,7 +146,7 @@ Lemma query_body_valid (I : Interface) real t m :
 Proof.
 rewrite /query_body.
 ssprove_valid.
-exact: search_valid.
+all: first [exact: search_valid | exact: shadow_seed_valid].
 Qed.
 
 Lemma check_body_valid (I : Interface) b j m ctr :

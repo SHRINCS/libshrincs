@@ -149,6 +149,7 @@ have hs : query_inv t m s.
 have ht : getm (get_heap s (targets_loc T Mb)) (anchor t) = None.
 { rewrite /s /reserve_heap; tcr_heap.
   exact: target_fresh hi ha. }
+cbn [bind].
 rewrite completed_run_bind.
 move=> /dinsupp_dlet [[[found|] h'] hfound hout].
 - have hs' := shadow_search_inv t m (iota 0 cap) hc s hs (Some found, h') hfound.

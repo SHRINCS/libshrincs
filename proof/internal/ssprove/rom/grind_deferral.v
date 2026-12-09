@@ -79,6 +79,7 @@ apply: completed_kernel_put; first by apply: defer_put.
 apply: completed_kernel_get; first by apply: defer_get.
 move=> owners s''.
 apply: completed_kernel_put; first by apply: defer_put.
+cbn [bind].
 apply: completed_kernel_bind; first exact: defer_search.
 move=> [[y i]|] s'''; last by rewrite /lift_heap /= dlet_unit_ext dmarginE.
 apply: completed_kernel_get; first by apply: defer_get.

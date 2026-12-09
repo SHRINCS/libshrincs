@@ -23,6 +23,7 @@ Context (T : thf) (Mb : choice_type)
   (decode : row_input T -> option (th_T T * Mb)).
 
 Lemma query_preserves (P : heap -> Prop) prp cap p real t m :
+  completed_preserves P (if real then pp ← get_pp T ;; ret tt else ret tt) ->
   (forall x, completed_preserves P (read_row T real x)) ->
   (forall h v, P h -> P (set_heap h (tcr_tws_loc T) v)) ->
   (forall h v, P h -> P (set_heap h (owners_loc T Mb) v)) ->
@@ -30,7 +31,7 @@ Lemma query_preserves (P : heap -> Prop) prp cap p real t m :
   (forall h v, P h -> P (set_heap h (targets_loc T Mb) v)) ->
   completed_preserves P (query_body T Mb C anchor enc prp cap p real t m).
 Proof.
-move=> hrow htws hown hrec htgt.
+move=> hprepare hrow htws hown hrec htgt.
 rewrite /query_body.
 apply: completed_assert_preserves.
 apply: completed_get_preserves => r.
@@ -41,6 +42,7 @@ apply: completed_assert_preserves.
 apply: completed_put_preserves; first by move=> h hp; apply: htws hp.
 apply: completed_get_preserves => owners.
 apply: completed_put_preserves; first by move=> h hp; apply: hown hp.
+apply: completed_preserves_bind hprepare _ => u.
 apply: completed_preserves_bind.
 - apply: search_preserves => i hc; exact: hrow.
 - move=> [[y i]|]; last exact: completed_ret_preserves.
@@ -90,7 +92,11 @@ Lemma protected_query_code s prp cap p real t m :
   completed_preserves (protected T s)
     (query_body T Mb C anchor enc prp cap p real t m).
 Proof.
-apply: query_preserves; first exact: protected_row_code.
+apply: query_preserves.
+- case: real; last exact: completed_ret_preserves.
+  apply: completed_preserves_bind (protected_seed_code T s) _ => pp.
+  exact: completed_ret_preserves.
+- exact: protected_row_code.
 all: by move=> h v hp; apply: protected_put hp.
 Qed.
 

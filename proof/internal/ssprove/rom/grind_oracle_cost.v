@@ -45,7 +45,7 @@ Proof.
 apply: contracts_constant (cost_nonnegative T q N h) _ => out ho.
 have hp : completed_preserves (fun s => cost T q N s = cost T q N h)
     (query_body T Mb C anchor enc prp cap p false t m).
-{ apply: query_preserves.
+{ apply: query_preserves; first exact: completed_ret_preserves.
   - move=> x s hs z; rewrite /read_row /=.
     case: (getm (row_table T (get_heap s (row_loc T))) x) => [y|];
       first by move=> /in_dunit ->.
