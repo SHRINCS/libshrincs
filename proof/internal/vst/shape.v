@@ -164,7 +164,7 @@ Lemma H_grind_preimage (digest : Bytes 32) (counter : UInt16) :
   let adrs := pack height index SF_WOTS_C_GRIND (uint U32 0) (uint U32 0) (uint U32 0) in
   H_grind pk_seed (WotsCGrind height index) digest counter
   = slice (sha256 (rcons (rcons ((((pk_seed ++ zeros 48) ++ slice adrs 0 10) ++ digest)
-                                   ++ zeros 4)
+                                   ++ zeros 8)
                             (wrepr U8 (wunsigned counter / 256 ^ 1)))
                      (wrepr U8 (wunsigned counter / 256 ^ 0)))) 0 16.
 Proof. by rewrite /H_grind -!cats1 -!catA. Qed.
