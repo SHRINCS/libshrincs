@@ -156,6 +156,11 @@ Definition wots_c_grind_enc (t : tweak) (m : bytes 32) (c : nat)
 Definition wots_c_grind_prp (g : bytes 16) : bool :=
   sumn (base_2b g WOTS_C_CHAIN_BITS WOTS_C_CHAIN_COUNT) == WOTS_C_CONSTANT_SUM.
 
+(** The raw grinding experiment has one target and aborts on exhaustion. *)
+Definition wots_c_grind_rom_game q :=
+  stcrp_rom.STCRP_rom shrincs_thf wots_c_grind_class (bytes 32)
+    wots_c_grind_enc wots_c_grind_prp wots_c_counter_max 1 q.
+
 Section AtTheAnchor.
 
 (* The node height and index locate the WOTS+C key. Its anchor and tree shape are fixed within the experiment and universally quantified in the theorem. *)
@@ -188,6 +193,10 @@ End AtTheAnchor.
 Definition fxmss_grind_game (p : nat) :=
   stcrp_option.STCRP_option_game shrincs_thf wots_c_grind_class
     (bytes 32) grinding_anchor wots_c_grind_enc wots_c_grind_prp wots_c_counter_max p.
+
+Definition fxmss_grind_rom_game p q :=
+  stcrp_option_rom.STCRP_option_rom shrincs_thf wots_c_grind_class
+    (bytes 32) grinding_anchor wots_c_grind_enc wots_c_grind_prp wots_c_counter_max p q.
 
 (* Tree and compression targets share paired address coordinates. *)
 Definition fxmss_tree_class (t : tweak) : bool :=
