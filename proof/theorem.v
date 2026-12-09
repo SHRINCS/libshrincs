@@ -17,7 +17,8 @@ From Shrincs.internal.ssprove.slh Require Import model.correct.
 From Shrincs.internal.ssprove.shrincs Require Import prf.reduction theorem.
 From Shrincs.internal.ssprove.rom Require Import
   smtcr_instances smpre_instances smud_instances prf_instances tcrx_instances
-  dspr_instances itsr_parser itsr_numeric itsr_security grind_instances.
+  dspr_instances itsr_parser itsr_numeric itsr_security itsr_concrete_pull
+  grind_instances.
 From VST.floyd Require Import VSU.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 From Stdlib Require Import List.
@@ -348,6 +349,22 @@ split.
 - move=> p q A hA.
   rewrite -itsr_numeric.shared_boundE.
   exact (itsr_security.shrincs_itsr_rom_bound p q A hA).
+Qed.
+
+(** The analysis's stateless signing budget in concrete-bounds.tex is
+    p <= 2^40. Gamma is 0.24 bits and the pull term 1.99 bits weaker than
+    the paper's numbers. The bound holds for every q; beyond q = 2^128
+    its right-hand side exceeds one. *)
+Theorem shrincs_itsr_rom_numeric_bound :
+  forall (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (itsr_rom.I_ITSR_rom shrincs_itsr_khf) A_export A ->
+    (p <= 2 ^ 40)%nat ->
+    AdvOf (shrincs_itsr_rom_game p q) A <=
+      q%:R / ((2 ^ 130)%nat)%:R + ((q ^ 2)%nat)%:R / ((2 ^ 255)%nat)%:R.
+Proof.
+move=> p q A hA hp.
+have hb := itsr_concrete_pull.shrincs_itsr_rom_concrete p q A hA hp.
+by rewrite /shrincs_itsr_bound.inv_pow2 -natrX in hb.
 Qed.
 
 Theorem shrincs_fors_dspr_rom_bound :

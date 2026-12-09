@@ -248,6 +248,13 @@ Check (shrincs_itsr_rom_bound :
     AdvOf (shrincs_itsr_rom_game p q) A <=
       q%:R * shrincs_itsr_bound.Gamma 10 p + shrincs_itsr_bound.Pull (q - 1) p)).
 
+Check (shrincs_itsr_rom_numeric_bound :
+  forall (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (itsr_rom.I_ITSR_rom shrincs_itsr_khf) A_export A ->
+    (p <= 2 ^ 40)%nat ->
+    AdvOf (shrincs_itsr_rom_game p q) A <=
+      q%:R / ((2 ^ 130)%nat)%:R + ((q ^ 2)%nat)%:R / ((2 ^ 255)%nat)%:R).
+
 Check (wots_c_grind_rom_bound :
   forall (q : nat) (A : nom_package),
     ValidPackage (loc A) (stcrp_rom.I_STCRP_rom shrincs_thf (bytes 32)) A_export A ->

@@ -21,6 +21,7 @@ Print Assumptions shrincs_tcrx_rom_bound.
 Print Assumptions shrincs_fors_dspr_rom_bound.
 
 Print Assumptions shrincs_itsr_rom_bound.
+Print Assumptions shrincs_itsr_rom_numeric_bound.
 
 Print Assumptions wots_c_grind_rom_bound.
 Print Assumptions fxmss_grind_rom_bound.
