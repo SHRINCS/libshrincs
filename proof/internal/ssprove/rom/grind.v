@@ -208,8 +208,8 @@ Module stcrp_rom.
 Import stcrp.
 
 Definition HASH : nat := 4902.
-Definition map_id : nat := 4900.
-Definition count_id : nat := 4901.
+Definition map_id : nat := 4100.
+Definition count_id : nat := 4101.
 
 Section Game.
 Context (T : thf) (C : th_T T -> bool) (Mb : choice_type)
@@ -219,20 +219,20 @@ Context (T : thf) (C : th_T T -> bool) (Mb : choice_type)
 Definition hash_input : choice_type := (th_PP T × th_T T) × th_M T.
 Definition map_loc := rom_map_loc hash_input (th_N T) map_id.
 Definition count_loc := rom_count_loc count_id.
-Definition locations := [fmap stcr_pp_loc T;
-  stcr_tgts_loc T Mb; stcr_tws_loc T; stcr_rev_loc;
+Definition locations := [fmap smtcr.tcr_pp_loc T;
+  stcrp_option.stcr_option_tgts_loc T Mb; smtcr.tcr_tws_loc T; smtcr.tcr_rev_loc;
   map_loc; count_loc].
 
 Definition read_hash (x : hash_input) : raw_code (th_N T) :=
   rom_read hash_input (th_N T) map_id (th_dN T) x.
 
 Definition get_pp : raw_code (th_PP T) :=
-  ppo ← get (stcr_pp_loc T) ;;
+  ppo ← get (smtcr.tcr_pp_loc T) ;;
   match ppo with
   | Some pp => ret pp
   | None =>
       pp ← th_dPP T ;;
-      #put (stcr_pp_loc T) := Some pp ;;
+      #put (smtcr.tcr_pp_loc T) := Some pp ;;
       ret pp
   end.
 
@@ -243,18 +243,18 @@ Definition search pp t m cs :=
 Definition query_body (t : th_T T) (m : Mb) :
     raw_code (th_N T * nat) :=
   #assert (C t) ;;
-  revealed ← get stcr_rev_loc ;;
+  revealed ← get smtcr.tcr_rev_loc ;;
   #assert ~~ revealed ;;
-  tws ← get (stcr_tws_loc T) ;;
+  tws ← get (smtcr.tcr_tws_loc T) ;;
   #assert (size tws < p)%nat ;;
   #assert (t \notin tws) ;;
   pp ← get_pp ;;
   found ← search pp t m (iota 0 cap) ;;
   match found with
   | Some (y, i) =>
-      tgts ← get (stcr_tgts_loc T Mb) ;;
-      #put (stcr_tgts_loc T Mb) := setm tgts (size tws) (t, (m, i)) ;;
-      #put (stcr_tws_loc T) := rcons tws t ;;
+      tgts ← get (stcrp_option.stcr_option_tgts_loc T Mb) ;;
+      #put (stcrp_option.stcr_option_tgts_loc T Mb) := setm tgts (size tws) (t, (m, i)) ;;
+      #put (smtcr.tcr_tws_loc T) := rcons tws t ;;
       ret (y, i)
   | None =>
       #assert false ;;
@@ -263,9 +263,9 @@ Definition query_body (t : th_T T) (m : Mb) :
   end.
 
 Definition check_body (b : bool) j (m : Mb) ctr : raw_code 'bool :=
-  revealed ← get stcr_rev_loc ;;
+  revealed ← get smtcr.tcr_rev_loc ;;
   #assert revealed ;;
-  tgts ← get (stcr_tgts_loc T Mb) ;;
+  tgts ← get (stcrp_option.stcr_option_tgts_loc T Mb) ;;
   match getm tgts j with
   | None => ret false
   | Some (t0, (m0, i0)) =>
@@ -336,7 +336,7 @@ notypeclasses refine [package locations;
   };
   [ SGETPP ] : { 'unit ~> th_PP T } (_) {
     pp ← get_pp ;;
-    #put stcr_rev_loc := true ;;
+    #put smtcr.tcr_rev_loc := true ;;
     ret pp
   };
   [ SCHECK ] : { 'nat × (Mb × 'nat) ~> 'bool } '(j, (m, ctr)) {
