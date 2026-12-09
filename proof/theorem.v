@@ -17,7 +17,7 @@ From Shrincs.internal.ssprove.slh Require Import model.correct.
 From Shrincs.internal.ssprove.shrincs Require Import prf.reduction theorem.
 From Shrincs.internal.ssprove.rom Require Import
   smtcr_instances smpre_instances smud_instances prf_instances tcrx_instances
-  dspr_instances itsr_parser itsr_numeric itsr_security.
+  dspr_instances itsr_parser itsr_numeric itsr_security grind_instances.
 From VST.floyd Require Import VSU.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 From Stdlib Require Import List.
@@ -294,6 +294,12 @@ Theorem shrincs_smud_rom_bound :
     AdvOf (shrincs_smud_rom_game C p q) A <= q%:R / ((2 ^ 128)%nat)%:R.
 Proof. exact smud_instances.shrincs_smud_rom_bound. Qed.
 
+Theorem wots_c_grind_rom_bound :
+  forall (q : nat) (A : nom_package),
+    ValidPackage (loc A) (stcrp_rom.I_STCRP_rom shrincs_thf (bytes 32)) A_export A ->
+    AdvOf (wots_c_grind_rom_game q) A <= q%:R / ((2 ^ 128)%nat)%:R.
+Proof. exact grind_instances.wots_c_grind_rom_bound. Qed.
+
 Theorem shrincs_prfs_rom_bound :
   (forall (p q : nat) (A : nom_package),
     ValidPackage (loc A) (prf_rom.I_PRF_rom shrincs_khf_prf) A_export A ->
@@ -307,6 +313,12 @@ split.
 - exact prf_instances.shrincs_prf_rom_bound.
 - exact prf_instances.shrincs_prf_msg_rom_bound.
 Qed.
+
+Theorem fxmss_grind_rom_bound :
+  forall (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (stcrp_option_rom.I_STCRP_option_rom shrincs_thf (bytes 32)) A_export A ->
+    AdvOf (fxmss_grind_rom_game p q) A <= q%:R / ((2 ^ 128)%nat)%:R.
+Proof. exact grind_instances.fxmss_grind_rom_bound. Qed.
 
 Theorem shrincs_tcrx_rom_bound :
   forall (C : tweak -> bool) (partner : tweak -> tweak) (p q : nat)
