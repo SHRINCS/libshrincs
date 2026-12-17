@@ -11,13 +11,15 @@
     retained, so the proof imposes no bound on candidate counters. *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
-From Shrincs.internal.ssprove.lib.toolkit Require Import probability heap_observe byte_sampling reprogram_bytes.
+From Shrincs.internal.ssprove.lib.toolkit Require Import
+  probability heap_observe byte_sampling reprogram_bytes.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.rom Require Import
   smtcr smtcr_shadow smtcr_table smtcr_state smtcr_erasure
   smtcr_shadow_bound smtcr_warm heap_erasure nominal_extra smud_security
   grind grind_shadow.
-From Shrincs.internal.ssprove.rom Require Import grind_security grind_encoding smtcr_instances grind_erasure.
+From Shrincs.internal.ssprove.rom Require Import
+  grind_security grind_encoding smtcr_instances grind_erasure.
 From Shrincs.internal.ssprove.suf.grind Require Import
   experiment instances shadow warm erasure bound.
 From mathcomp Require Import reals distr realsum.
@@ -64,7 +66,8 @@ have hs : fsubmap (stcrp_option_rom.locations T Mb) (grind_shadow.locations T Mb
 { rewrite /stcrp_option_rom.locations /grind_shadow.locations; fmap_solve. }
 have hu := fsubmapUr_trans _ _ _ (fseparate_compat _ _ sep) hs.
 have hv := valid_injectLocations _ _ _ _ (fsubmapUl L (grind_shadow.locations T Mb)) vc.
-have vp := valid_package_inject_locations _ _ _ _ _ hu (pack_valid (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)).
+have vp := valid_package_inject_locations _ _ _ _ _ hu
+  (pack_valid (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)).
 rewrite erase_initial.
 apply: (Pr_code_heap_observe _ _ _ (valid_code_link _ _ _ _ _ _ hv vp)).
 apply: grind_security.initial_map_observe.
@@ -77,7 +80,8 @@ Lemma original_shadow_output b (L : Locations)
     (c : raw_code bool) (vc : ValidCode L (I_STCRP_option_rom T Mb) c) pp :
   dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
     (set_heap empty_heap (tcr_pp_loc T) (Some pp))) true =
-  dfst (Pr_code (code_link c (strong_shadow.shadow_game T Mb decode C anchor enc prp cap p q true b))
+  dfst (Pr_code (code_link c
+      (strong_shadow.shadow_game T Mb decode C anchor enc prp cap p q true b))
     (smtcr_shadow.overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp)))) true.
 Proof.
 rewrite -(original_initial b L sep c vc pp) !output_true.
@@ -96,8 +100,12 @@ Context (unifPP : Pr_fst (th_dPP T) = dmargin encPP (uniform N).π2).
 Lemma grinding_code_bound (L : Locations)
     (sep : fseparate L (grind_shadow.locations T Mb))
     (c : raw_code bool) (vc : ValidCode L (I_STCRP_option_rom T Mb) c) :
-  `|dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q true)) empty_heap) true -
-    dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q false)) empty_heap) true|
+  `|dfst (Pr_code (code_link c
+        (STCRP_option_strong_rom T C Mb anchor enc prp cap p q true))
+      empty_heap) true -
+    dfst (Pr_code (code_link c
+        (STCRP_option_strong_rom T C Mb anchor enc prp cap p q false))
+      empty_heap) true|
   <= q%:R / N%:R.
 Proof.
 have hs := shadow_separate L sep.
@@ -108,12 +116,14 @@ have he b :
       dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
         (set_heap empty_heap (tcr_pp_loc T) (Some pp)))) true =
     (\dlet_(pp <- Pr_fst (th_dPP T))
-      dfst (Pr_code (code_link c (strong_shadow.shadow_game T Mb decode C anchor enc prp cap p q true b))
+      dfst (Pr_code (code_link c
+          (strong_shadow.shadow_game T Mb decode C anchor enc prp cap p q true b))
         (smtcr_shadow.overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp))))) true.
 { apply: eq_dlet_at => pp.
   exact: original_shadow_output. }
 rewrite (he true) (he false).
-exact: (shadow_code_bound T Mb C anchor enc decode decode_enc decode_outside prp cap p q lossN lossPP L hs c vc N hN encN injN unifN
+exact: (shadow_code_bound T Mb C anchor enc decode decode_enc decode_outside
+  prp cap p q lossN lossPP L hs c vc N hN encN injN unifN
   encPP injPP unifPP true).
 Qed.
 

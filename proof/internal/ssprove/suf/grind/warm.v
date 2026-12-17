@@ -29,6 +29,7 @@ Section Warm.
 Context (T : thf) (C : th_T T -> bool) (Mb : choice_type)
   (anchor : th_T T -> th_T T)
   (enc : th_T T -> Mb -> nat -> th_T T * th_M T).
+
 Lemma check_stable (P : heap -> Prop) q b j m ctr :
   completed_preserves P (rom_charge count_id q) ->
   (forall x, completed_preserves P (read_hash T x)) ->
@@ -105,8 +106,10 @@ Qed.
 
 Lemma warm_oracle prp cap p q b (o : opsig) (x : src o) h :
   fhas (I_STCRP_option_rom T Mb) o -> ready T h ->
-  (\dlet_(s <- warm T h) completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) s) =
-  lift_heap (warm T) (completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) h).
+  (\dlet_(s <- warm T h)
+    completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) s) =
+  lift_heap (warm T)
+    (completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) h).
 Proof.
 move=> ho hi; case: (eqVneq o.1 stcrp_option.SCHECK) => [he|hne].
 - fmap_invert ho; try by [].
@@ -121,8 +124,10 @@ Lemma warm_adaptive prp cap p q b (L : Locations)
     (sepL : fseparate L (strong_shadow.locations T Mb))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_STCRP_option_rom T Mb) c) h :
   ready T h ->
-  (\dlet_(s <- warm T h) completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) s) =
-  lift_heap (warm T) (completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) h).
+  (\dlet_(s <- warm T h)
+    completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) s) =
+  lift_heap (warm T)
+    (completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) h).
 Proof.
 move=> hi.
 have hloc l : fhas L l -> l.1 != (tcr_pp_loc T).1.
@@ -152,7 +157,8 @@ Qed.
 Lemma warm_code prp cap p q b (L : Locations)
     (sepL : fseparate L (strong_shadow.locations T Mb))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_STCRP_option_rom T Mb) c) :
-  dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) empty_heap) =
+  dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
+    empty_heap) =
   \dlet_(pp <- Pr_fst (th_dPP T))
     dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
       (set_heap empty_heap (tcr_pp_loc T) (Some pp))).

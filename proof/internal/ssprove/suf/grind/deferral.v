@@ -112,7 +112,8 @@ Qed.
 Context (hN : LosslessCode (th_dN T)) (hPP : LosslessCode (th_dPP T)).
 
 Lemma phase_oracle prp cap p q b o x : fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
-  completed_preserves (phase_inv T) (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x).
+  completed_preserves (phase_inv T)
+    (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x).
 Proof.
 move=> ho; fmap_invert ho; rewrite /shadow_game /resolve /= coerce_kleisliE.
 - case: x => t m; exact: phase_query.
@@ -125,9 +126,11 @@ Qed.
 Lemma defer_oracle prp cap p q b o x h : fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
   (get_heap h tcr_rev_loc = false -> get_heap h (tcr_pp_loc T) = None) ->
   (\dlet_(s <- defer_seed T h)
-    completed_run (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x) s) =
+    completed_run
+      (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x) s) =
   lift_heap (defer_seed T)
-    (completed_run (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x) h).
+    (completed_run
+      (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x) h).
 Proof.
 move=> ho hp; fmap_invert ho; rewrite /shadow_game /resolve /= coerce_kleisliE.
 - case: x => t m; exact: defer_query.
@@ -145,12 +148,15 @@ Lemma defer_adaptive (T : thf) (Mb : choice_type)
     (decode : row_input T -> option (th_T T * row_input T)) prp cap p q b
     (hN : LosslessCode (th_dN T)) (hPP : LosslessCode (th_dPP T))
     (L : Locations) (sep : fseparate L (locations T Mb))
-    {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) h :
+    {A : choiceType} (c : raw_code A)
+    (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) h :
   phase_inv T h ->
   (\dlet_(s <- defer_seed T h)
-    completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false b)) s) =
+    completed_run
+      (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false b)) s) =
   lift_heap (defer_seed T)
-    (completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false b)) h).
+    (completed_run
+      (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false b)) h).
 Proof.
 move=> hi.
 have hf l (hl : fhas L l) l' (hl' : fhas (locations T Mb) l') : l.1 != l'.1.

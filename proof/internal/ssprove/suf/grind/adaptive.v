@@ -40,9 +40,11 @@ Lemma shadow_adaptive_couple b pp (L : Locations)
     (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) h :
   state_inv T Mb C anchor enc decode prp h -> get_heap h (tcr_pp_loc T) = Some pp ->
   ndist (bad_pair (bad T))
-    (completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b)) (overlay T h)) =
+    (completed_run
+      (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b)) (overlay T h)) =
   dmargin (tw_pair (overlay T)) (ndist (bad_pair (bad T))
-    (completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false)) h)).
+    (completed_run
+      (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false)) h)).
 Proof.
 move=> hi hp.
 have hf l (hl : fhas L l) l' (hl' : fhas (locations T Mb) l') : l.1 != l'.1.
@@ -52,7 +54,8 @@ have hf l (hl : fhas L l) l' (hl' : fhas (locations T Mb) l') : l.1 != l'.1.
   rewrite he.
   exact: fhas_in hl'. }
 eapply completed_couple with
-  (Inv := fun s => state_inv T Mb C anchor enc decode prp s /\ get_heap s (tcr_pp_loc T) = Some pp)
+  (Inv := fun s => state_inv T Mb C anchor enc decode prp s /\
+    get_heap s (tcr_pp_loc T) = Some pp)
   (L := L) (I := stcrp_option_rom.I_STCRP_option_rom T Mb).
 - exact: overlay_bad.
 - move=> s l hl; apply: overlay_get.
@@ -72,10 +75,13 @@ eapply completed_couple with
   + rewrite get_set_heap_neq // eq_sym.
     apply: (hf l hl (tcr_pp_loc T)); by rewrite /locations; fmap_solve.
 - move=> o x ho s [hs hpp].
-  exact: (shadow_oracle_couple T Mb C anchor enc decode prp decode_enc hN cap p q b pp o x ho s hs hpp).
+  exact: (shadow_oracle_couple T Mb C anchor enc decode prp decode_enc
+    hN cap p q b pp o x ho s hs hpp).
 - move=> o x ho s [hs hpp] out hout; split.
-  + exact: (shadow_oracle_inv T Mb C anchor enc decode prp decode_enc decode_outside hN hPP cap p q false o x ho s hs out hout).
-  + exact: (shadow_oracle_seed T Mb C anchor enc decode prp cap p q false false o x pp ho s hpp out hout).
+  + exact: (shadow_oracle_inv T Mb C anchor enc decode prp
+      decode_enc decode_outside hN hPP cap p q false o x ho s hs out hout).
+  + exact: (shadow_oracle_seed T Mb C anchor enc decode prp
+      cap p q false false o x pp ho s hpp out hout).
 - move=> o x ho; exact: shadow_oracle_bad.
 - move=> o x ho; exact: shadow_oracle_bad.
 - exact: vc.
@@ -86,9 +92,12 @@ Lemma shadow_adaptive_good b pp (L : Locations)
     (sep : fseparate L (locations T Mb)) {A : choiceType} (c : raw_code A)
     (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) h (E : pred (option A)) :
   state_inv T Mb C anchor enc decode prp h -> get_heap h (tcr_pp_loc T) = Some pp ->
-  \P_[completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b)) (overlay T h)]
+  \P_[completed_run
+    (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b))
+    (overlay T h)]
     [pred out | E out.1 && ~~ bad T out.2] =
-  \P_[completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false)) h]
+  \P_[completed_run
+    (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false)) h]
     [pred out | E out.1 && ~~ bad T out.2].
 Proof.
 move=> hi hp.

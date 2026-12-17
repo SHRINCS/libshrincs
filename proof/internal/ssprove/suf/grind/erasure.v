@@ -29,15 +29,20 @@ Context (T : thf) (Mb : choice_type)
   (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
   (decode : row_input T -> option (th_T T * row_input T)).
 
-Lemma erase_original prp cap p q b o x h : fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
-  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) (erase T Mb h) =
-  dmargin (tw_pair (erase T Mb)) (completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) h).
+Lemma erase_original prp cap p q b o x h :
+  fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
+  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x)
+    (erase T Mb h) =
+  dmargin (tw_pair (erase T Mb))
+    (completed_run
+      (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) h).
 Proof.
 move=> ho.
 apply: (erase_heap_frame (ghost_ids T Mb) (stcrp_option_rom.locations T Mb)).
 - move=> l hl.
   fmap_invert hl; by [].
-- exact: valid_resolve _ _ _ _ _ _ (pack_valid (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) ho.
+- exact: valid_resolve _ _ _ _ _ _
+    (pack_valid (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) ho.
 Qed.
 
 Lemma erase_query prp cap p h t m :
@@ -103,7 +108,8 @@ rewrite /mark.
 cbn [bind completed_run].
 rewrite -(erase_hidden T Mb s' hit_loc
   (get_heap s' hit_loc || collision T (row_input T) decode (get_heap s' (tcr_pp_loc T))
-    (get_heap s' (targets_loc T (row_input T))) ((pp, (enc t0 m ctr).1), (enc t0 m ctr).2) y)%bool) //.
+    (get_heap s' (targets_loc T (row_input T)))
+    ((pp, (enc t0 m ctr).1), (enc t0 m ctr).2) y)%bool) //.
 apply: completed_transport_bind; first exact: erase_read.
 move=> y0 s'' /=.
 by rewrite dmarginE dlet_unit_ext.
@@ -111,7 +117,8 @@ Qed.
 
 Lemma erase_oracle prp cap p q b (o : opsig) (x : src o) h :
   fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
-  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) (erase T Mb h) =
+  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x)
+    (erase T Mb h) =
   dmargin (tw_pair (erase T Mb))
     (completed_run (resolve (shadow_game T Mb decode C anchor enc prp cap p q true b) o x) h).
 Proof.
@@ -142,8 +149,10 @@ Qed.
 
 Lemma erase_adaptive prp cap p q b (L : Locations)
     (sepL : fseparate L (grind_shadow.locations T Mb))
-    {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) h :
-  completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) (erase T Mb h) =
+    {A : choiceType} (c : raw_code A)
+    (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) h :
+  completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
+    (erase T Mb h) =
   dmargin (tw_pair (erase T Mb))
     (completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b)) h).
 Proof.
@@ -163,9 +172,11 @@ Qed.
 
 Lemma erase_event prp cap p q b (L : Locations)
     (sepL : fseparate L (grind_shadow.locations T Mb))
-    {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c)
+    {A : choiceType} (c : raw_code A)
+    (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c)
     h (E : pred A) :
-  \P_[Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) (erase T Mb h)]
+  \P_[Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
+    (erase T Mb h)]
     [pred out | E out.1] =
   \P_[Pr_code (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b)) h]
     [pred out | E out.1].

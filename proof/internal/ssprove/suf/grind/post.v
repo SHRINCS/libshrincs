@@ -146,12 +146,14 @@ Qed.
 Lemma state_inv_store_mark h x y : state_inv T Mb C anchor enc decode prp h ->
   get_heap h tcr_rev_loc = true -> getm (get_heap h (map_loc T)) x = None ->
   state_inv T Mb C anchor enc decode prp
-    (mark_heap T (row_input T) decode (set_heap h (map_loc T) (setm (get_heap h (map_loc T)) x y)) x y).
+    (mark_heap T (row_input T) decode
+      (set_heap h (map_loc T) (setm (get_heap h (map_loc T)) x y)) x y).
 Proof.
 move=> hi hr hx.
 rewrite mark_store_commute.
 have hm := state_inv_mark h x y hi.
-have he : get_heap (mark_heap T (row_input T) decode h x y) (map_loc T) = get_heap h (map_loc T).
+have he : get_heap (mark_heap T (row_input T) decode h x y) (map_loc T)
+    = get_heap h (map_loc T).
 { by rewrite /mark_heap get_set_heap_neq. }
 rewrite -he.
 apply: state_inv_post_table => //.
@@ -168,7 +170,8 @@ Context (hN : LosslessCode (th_dN T)).
 
 Lemma shadow_paid_read_inv h x out : state_inv T Mb C anchor enc decode prp h ->
   get_heap h tcr_rev_loc = true ->
-  out \in dinsupp (completed_run (y ← read_hash T x ;; mark T (row_input T) decode x y ;; ret y) h) ->
+  out \in dinsupp (completed_run
+    (y ← read_hash T x ;; mark T (row_input T) decode x y ;; ret y) h) ->
   state_inv T Mb C anchor enc decode prp out.2.
 Proof.
 move=> hi hr.

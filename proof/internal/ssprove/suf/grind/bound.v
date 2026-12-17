@@ -45,7 +45,8 @@ Context (unifN : Pr_fst (th_dN T) = dmargin encN (uniform N).π2).
 Context (encPP : 'I_N -> th_PP T) (injPP : injective encPP).
 Context (unifPP : Pr_fst (th_dPP T) = dmargin encPP (uniform N).π2).
 
-Definition bound_inv h : Prop := state_inv T Mb C anchor enc decode prp h /\ phase_inv T h /\ numeric T q h.
+Definition bound_inv h : Prop :=
+  state_inv T Mb C anchor enc decode prp h /\ phase_inv T h /\ numeric T q h.
 
 Lemma bound_inv_empty : bound_inv empty_heap.
 Proof.
@@ -56,8 +57,10 @@ split.
 Qed.
 
 Lemma deferred_bad_le (L : Locations) (sep : fseparate L (locations T Mb))
-    {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) :
-  (\dlet_(out <- completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false)) empty_heap)
+    {A : choiceType} (c : raw_code A)
+    (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) :
+  (\dlet_(out <- completed_run
+      (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false)) empty_heap)
     dmargin (bad T) (defer_seed T out.2)) true <= q%:R / N%:R.
 Proof.
 have hf l (hl : fhas L l) l' (hl' : fhas (locations T Mb) l') : l.1 != l'.1.
@@ -67,7 +70,8 @@ have hf l (hl : fhas L l) l' (hl' : fhas (locations T Mb) l') : l.1 != l'.1.
   rewrite he; exact: fhas_in hl'. }
 have he0 : cost T q N empty_heap = q%:R / N%:R by [].
 rewrite -he0.
-eapply (completed_potential_link (shadow_game T Mb decode C anchor enc prp cap p q false false)
+eapply (completed_potential_link
+  (shadow_game T Mb decode C anchor enc prp cap p q false false)
   (stcrp_option_rom.I_STCRP_option_rom T Mb) L bound_inv (cost T q N)
   (fun h => dmargin (bad T) (defer_seed T h)) _ _ _ _ _ _ c vc empty_heap).
 exact: bound_inv_empty.
@@ -93,24 +97,29 @@ Unshelve.
   + apply: (hf l hl (seeds_loc T)); by rewrite /locations; fmap_solve.
   + apply: (hf l hl hit_loc); by rewrite /locations; fmap_solve.
 - move=> o x ho h [hi [hp hn]] out hout; split.
-  + exact: (shadow_oracle_inv T Mb C anchor enc decode prp decode_enc decode_outside lossN lossPP cap p q false o x ho h hi out hout).
+  + exact: (shadow_oracle_inv T Mb C anchor enc decode prp
+      decode_enc decode_outside lossN lossPP cap p q false o x ho h hi out hout).
   + split.
-    * exact: (phase_oracle T Mb C anchor enc decode lossN lossPP prp cap p q false o x ho h hp out hout).
+    * exact: (phase_oracle T Mb C anchor enc decode lossN lossPP
+        prp cap p q false o x ho h hp out hout).
     * exact: (numeric_oracle T Mb C anchor enc decode q prp cap p false o x ho h hn out hout).
 - move=> o x ho h [hi [hp hn]].
-  exact: (cost_oracle T Mb C anchor enc decode prp q N lossN hN encN injN unifN encPP injPP unifPP
+  exact: (cost_oracle T Mb C anchor enc decode prp q N lossN hN
+    encN injN unifN encPP injPP unifPP
     lossPP cap p false o x h ho hi hp hn).
 Qed.
 
 Lemma shadow_bad_le (L : Locations) (sep : fseparate L (locations T Mb))
-    {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) :
+    {A : choiceType} (c : raw_code A)
+    (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) :
   \P_[\dlet_(pp <- Pr_fst (th_dPP T))
     completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false))
       (set_heap empty_heap (tcr_pp_loc T) (Some pp))] (bad_pair (bad T))
     <= q%:R / N%:R.
 Proof.
 have hp : phase_inv T empty_heap by rewrite /phase_inv !get_empty_heap.
-have he := defer_adaptive T Mb C anchor enc decode prp cap p q false lossN lossPP L sep c vc empty_heap hp.
+have he := defer_adaptive T Mb C anchor enc decode prp cap p q false
+  lossN lossPP L sep c vc empty_heap hp.
 rewrite /defer_seed get_empty_heap dlet_dmargin_ext in he.
 rewrite he lift_heap_bad.
 exact: deferred_bad_le.
@@ -129,16 +138,20 @@ Context (decode_outside : forall x, ~~ C x.1 -> decode x = None).
 Context (prp : th_N T -> bool) (cap p q : nat).
 Context (lossN : LosslessCode (th_dN T)) (lossPP : LosslessCode (th_dPP T)).
 Context (L : Locations) (sep : fseparate L (locations T Mb)).
-Context {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c).
+Context {A : choiceType} (c : raw_code A)
+  (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c).
 
 Definition real_mu b := \dlet_(pp <- Pr_fst (th_dPP T))
   completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b))
     (overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp))).
+
 Definition ideal_mu := \dlet_(pp <- Pr_fst (th_dPP T))
   completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q false false))
     (set_heap empty_heap (tcr_pp_loc T) (Some pp)).
 
-Lemma initial_inv pp : state_inv T Mb C anchor enc decode prp (set_heap empty_heap (tcr_pp_loc T) (Some pp)).
+Lemma initial_inv pp :
+  state_inv T Mb C anchor enc decode prp
+    (set_heap empty_heap (tcr_pp_loc T) (Some pp)).
 Proof.
 apply: state_inv_pre_seed; first exact: state_inv_empty.
 by rewrite get_empty_heap.
@@ -162,8 +175,9 @@ Lemma real_good b (E : pred (option A)) :
 Proof.
 rewrite /real_mu /ideal_mu !pr_dlet.
 apply: eq_exp => pp _.
-apply: (shadow_adaptive_good T Mb C anchor enc decode prp decode_enc decode_outside cap p q lossN lossPP b pp L sep c vc _ E
-  (initial_inv pp)).
+apply: (shadow_adaptive_good T Mb C anchor enc decode prp
+  decode_enc decode_outside
+  cap p q lossN lossPP b pp L sep c vc _ E (initial_inv pp)).
 exact: get_set_heap_eq.
 Qed.
 
@@ -208,17 +222,20 @@ Lemma shadow_code_bound (N : nat) (hN : (0 < N)%nat)
     (encPP : 'I_N -> th_PP T) (injPP : injective encPP)
     (unifPP : Pr_fst (th_dPP T) = dmargin encPP (uniform N).π2) a :
   `|(\dlet_(pp <- Pr_fst (th_dPP T))
-      dfst (Pr_code (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true true))
+      dfst (Pr_code (code_link c
+        (shadow_game T Mb decode C anchor enc prp cap p q true true))
         (overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp))))) a -
     (\dlet_(pp <- Pr_fst (th_dPP T))
-      dfst (Pr_code (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true false))
+      dfst (Pr_code (code_link c
+        (shadow_game T Mb decode C anchor enc prp cap p q true false))
         (overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp))))) a|
     <= q%:R / N%:R.
 Proof.
 rewrite -!real_output.
 apply: le_trans (real_bits_bound (fun out => out == Some a)) _.
-exact: (shadow_bad_le T Mb C anchor enc decode decode_enc decode_outside prp cap p q lossN lossPP N hN encN injN unifN encPP injPP unifPP
-  L sep c vc).
+exact: (shadow_bad_le T Mb C anchor enc decode decode_enc decode_outside
+  prp cap p q lossN lossPP N hN encN injN unifN
+  encPP injPP unifPP L sep c vc).
 Qed.
 
 End ShadowBound.

@@ -186,7 +186,9 @@ Context (encPP : 'I_N -> th_PP T) (injPP : injective encPP).
 Context (unifPP : Pr_fst (th_dPP T) = dmargin encPP (uniform N).π2).
 Context (lossPP : LosslessCode (th_dPP T)).
 
-Lemma cost_reveal h : state_inv T Mb C anchor enc decode prp h -> phase_inv T h -> numeric T q h ->
+Lemma cost_reveal h :
+  state_inv T Mb C anchor enc decode prp h ->
+  phase_inv T h -> numeric T q h ->
   contracts (cost T q N)
     (pp ← get_pp T ;; flush T false pp ;; #put tcr_rev_loc := true ;; ret pp) h.
 Proof.
@@ -217,7 +219,8 @@ Qed.
 
 Lemma cost_oracle cap p b o x h : fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
   state_inv T Mb C anchor enc decode prp h -> phase_inv T h -> numeric T q h ->
-  contracts (cost T q N) (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x) h.
+  contracts (cost T q N)
+    (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x) h.
 Proof.
 move=> ho hi hp hn; fmap_invert ho; rewrite /shadow_game /resolve /= coerce_kleisliE.
 - case: x => t m; exact: cost_query.

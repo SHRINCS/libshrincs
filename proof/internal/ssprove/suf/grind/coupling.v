@@ -105,7 +105,8 @@ Qed.
 
 Lemma shadow_hash_couple q h pp x : state_inv T Mb C anchor enc decode prp h ->
   get_heap h (tcr_pp_loc T) = Some pp ->
-  ndist (bad_pair (bad T)) (completed_run (hash_body T (row_input T) decode q x) (overlay T h)) =
+  ndist (bad_pair (bad T))
+    (completed_run (hash_body T (row_input T) decode q x) (overlay T h)) =
   dmargin (tw_pair (overlay T))
     (ndist (bad_pair (bad T)) (completed_run (hash_body T (row_input T) decode q x) h)).
 Proof.
@@ -116,7 +117,8 @@ rewrite overlay_hash_heap.
 set s := hash_heap T h x.
 have hs : get_heap s (tcr_pp_loc T) = Some pp by rewrite /s /hash_heap; tcr_heap.
 case hr: (get_heap h tcr_rev_loc).
-- rewrite (grind_coupling.shadow_paid_exact T (row_input T) decode hN s pp x hs) ?shadow_ndist //.
+- rewrite (grind_coupling.shadow_paid_exact T (row_input T) decode hN
+    s pp x hs) ?shadow_ndist //.
   rewrite /s /hash_heap; tcr_heap.
   exact: phase_row hi hr.
 - case hx: (x.1.1 == pp).
@@ -186,13 +188,20 @@ move=> hi hr hp ht hy hc hm x x0.
 have hi' := overlay_post_inv h pp hi hp hr.
 have hr' : get_heap (overlay T h) tcr_rev_loc = true by rewrite overlay_get.
 have hp' : get_heap (overlay T h) (tcr_pp_loc T) = Some pp by rewrite overlay_get.
-have ht' : getm (get_heap (overlay T h) (stcrp_option.stcr_option_tgts_loc T Mb)) j = Some (t, (m0, i0))
+have ht' :
+    getm (get_heap (overlay T h) (stcrp_option.stcr_option_tgts_loc T Mb)) j
+      = Some (t, (m0, i0))
   by rewrite overlay_get.
-have hy' : getm (get_heap (overlay T h) (targets_loc T (row_input T))) (anchor t) = Some (enc t m0 i0, y0)
+have hy' :
+    getm (get_heap (overlay T h) (targets_loc T (row_input T))) (anchor t)
+      = Some (enc t m0 i0, y0)
   by rewrite overlay_get.
-rewrite (shadow_check_tail T Mb C anchor enc decode prp hN _ pp j t m0 i0 y0 x b hi' hr' hp' ht' hy').
-rewrite (shadow_check_tail T Mb C anchor enc decode prp hN h pp j t m0 i0 y0 x false hi hr hp ht hy).
-rewrite (grind_coupling.shadow_paid_exact T (row_input T) decode hN h pp x hp (phase_row T Mb C anchor enc decode prp h hi hr)).
+rewrite (shadow_check_tail T Mb C anchor enc decode prp hN _
+  pp j t m0 i0 y0 x b hi' hr' hp' ht' hy').
+rewrite (shadow_check_tail T Mb C anchor enc decode prp hN h
+  pp j t m0 i0 y0 x false hi hr hp ht hy).
+rewrite (grind_coupling.shadow_paid_exact T (row_input T) decode hN h pp x hp
+  (phase_row T Mb C anchor enc decode prp h hi hr)).
 rewrite dlet_dmargin_ext !ndist_dlet dmargin_dlet_ext.
 apply: distr_ext => z.
 apply: eq_in_dlet => // -[[y|] s] ho z' /=;
@@ -240,20 +249,25 @@ move/andP: hc => [/andP [hc0 hc] hm].
 apply: (shadow_check_tail_couple _ pp j t m0 i0 y0 m ctr b hi'); by tcr_heap.
 Qed.
 
-Lemma shadow_oracle_couple cap p q b pp o x : fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
+Lemma shadow_oracle_couple cap p q b pp o x :
+  fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
   forall h, state_inv T Mb C anchor enc decode prp h -> get_heap h (tcr_pp_loc T) = Some pp ->
   ndist (bad_pair (bad T))
-    (completed_run (resolve (shadow_game T Mb decode C anchor enc prp cap p q true b) o x) (overlay T h)) =
+    (completed_run
+      (resolve (shadow_game T Mb decode C anchor enc prp cap p q true b) o x) (overlay T h)) =
   dmargin (tw_pair (overlay T)) (ndist (bad_pair (bad T))
-    (completed_run (resolve (shadow_game T Mb decode C anchor enc prp cap p q false false) o x) h)).
+    (completed_run
+      (resolve (shadow_game T Mb decode C anchor enc prp cap p q false false) o x) h)).
 Proof.
 move=> ho h hi hp.
 case hb: (bad T h).
 - have hn real bit s (hs : bad T s) :
       ndist (bad_pair (bad T))
-        (completed_run (resolve (shadow_game T Mb decode C anchor enc prp cap p q real bit) o x) s) = dnull.
+        (completed_run
+          (resolve (shadow_game T Mb decode C anchor enc prp cap p q real bit) o x) s) = dnull.
   { apply: ndist_all_bad => out hout.
-    exact: (shadow_oracle_bad T Mb C anchor enc decode prp cap p q real bit o x ho s hs out hout). }
+    exact: (shadow_oracle_bad T Mb C anchor enc decode prp
+      cap p q real bit o x ho s hs out hout). }
   rewrite (hn false false h hb) (hn true b (overlay T h)) ?overlay_bad //.
   by rewrite dmarginE dlet_null_ext.
 - have hnb := negbT hb.

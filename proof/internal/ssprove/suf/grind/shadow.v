@@ -95,7 +95,8 @@ case: real; ssprove_valid.
 - exact: shadow_read_valid.
 Qed.
 
-Lemma mark_valid (I : Interface) x y : ValidCode locations I (mark T (row_input T) decode x y).
+Lemma mark_valid (I : Interface) x y :
+  ValidCode locations I (mark T (row_input T) decode x y).
 Proof. rewrite /mark /locations; ssprove_valid. Qed.
 
 Lemma shadow_flush_valid (I : Interface) real pp :
@@ -122,7 +123,8 @@ ssprove_valid.
 all: first [exact: shadow_read_valid | exact: shadow_charge_valid | exact: mark_valid].
 Qed.
 
-Lemma hash_body_valid (I : Interface) x : ValidCode locations I (hash_body T (row_input T) decode q x).
+Lemma hash_body_valid (I : Interface) x :
+  ValidCode locations I (hash_body T (row_input T) decode q x).
 Proof.
 rewrite /hash_body.
 ssprove_valid.

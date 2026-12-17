@@ -163,7 +163,8 @@ apply: check_preserves.
 Qed.
 
 Lemma numeric_oracle prp cap p b o x : fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
-  completed_preserves (numeric T q) (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x).
+  completed_preserves (numeric T q)
+    (resolve (shadow_game T Mb decode C anchor enc prp cap p q false b) o x).
 Proof.
 move=> ho; fmap_invert ho; rewrite /shadow_game /resolve /= coerce_kleisliE.
 - case: x => t m; exact: numeric_query.
