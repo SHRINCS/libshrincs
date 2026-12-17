@@ -15,6 +15,8 @@ From Shrincs.internal.ssprove.wots Require Import
 From Shrincs.internal.ssprove.fxmss Require Import theorem.
 From Shrincs.internal.ssprove.slh Require Import model.correct.
 From Shrincs.internal.ssprove.shrincs Require Import prf.reduction theorem.
+From Shrincs.internal.ssprove.suf Require Import theorem.
+From Shrincs.internal.ssprove.suf.grind Require security.
 From Shrincs.internal.ssprove.rom Require Import
   smtcr_instances smpre_instances smud_instances prf_instances tcrx_instances
   dspr_instances itsr_parser itsr_numeric itsr_security itsr_concrete_pull
@@ -264,6 +266,151 @@ refine (conj hk (conj hs _)).
 exact shrincs_full_secure.
 Qed.
 
+(** In SUF-CMA the forger wins with any valid (context, message, signature)
+    triple the signing oracle never returned, even after a failed attempt
+    on that message. The EU-CMA terms recur with the same games. The
+    remaining reductions cover fresh signatures on attempted messages. *)
+Theorem shrincs_suf_secure :
+  forall (hedged : bool) (q_s q_h : nat) (LA : Locations)
+         (c : raw_code (shrincs_message × shrincs_signature)%pack)
+         (vc : ValidCode LA
+                 (path_rom.I_EUCMA_prefix (shrincs_rom_scheme hedged)) c),
+    let A := shrincs_forger hedged LA c vc in
+    AdvOf (shrincs_suf_game hedged q_s q_h) A
+    <= AdvOf (prf.PRF_game shrincs_khf_prf
+                (2 ^ 64 * wots_c_chain_count +
+                   (slh_wots_count * 35 + slh_fors_secret_count))%nat)
+         (A ∘ shrincs_R_prf hedged q_s q_h true)%sep
+     + AdvOf (prf.PRF_game shrincs_khf_prf_msg q_s)
+         (A ∘ shrincs_R_prf_msg hedged q_s q_h true)%sep
+     + ((2 ^ 64)%nat)%:R * ((q_h + 1)%:R / ((2 ^ 256)%nat)%:R)
+     + (q_h + q_s + 1)%:R / ((2 ^ 128)%nat)%:R
+     + AdvOf (fxmss_grind_game (2 ^ 64))
+         (A ∘ shrincs_R_sf_grind hedged q_s q_h)%sep
+     + \sum_(0 <= s < wots_c_w.-2)
+         AdvOf (SMUD_game shrincs_thf wots_c_hash_class
+                  (2 ^ 64 * wots_c_chain_count))
+           (A ∘ shrincs_R_sf_ud hedged q_s q_h s)%sep
+     + AdvOf (SMTCR_game shrincs_thf wots_c_hash_class
+                (2 ^ 64 * (wots_c_chain_count * wots_c_w)))
+         (A ∘ shrincs_R_sf_chain_tcr hedged q_s q_h)%sep
+     + AdvOf (SMPRE_game shrincs_thf wots_c_hash_class
+                (2 ^ 64 * wots_c_chain_count))
+         (A ∘ shrincs_R_sf_chain_pre hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf wots_c_pk_class (2 ^ 64))
+         (A ∘ shrincs_R_sf_compress hedged q_s q_h)%sep
+     + AdvOf (fxmss_tree_game (2 ^ 64 - 1))
+         (A ∘ shrincs_R_sf_tree hedged q_s q_h)%sep
+     + AdvOf (fxmss_tcrx_game (2 ^ 65 - 1))
+         (A ∘ shrincs_R_sf_paired hedged q_s q_h)%sep
+     + AdvOf (shrincs_itsr_game q_s)
+         (A ∘ shrincs_R_itsr hedged q_s q_h)%sep
+     + \sum_(0 <= s < 15)
+         AdvOf (SMUD_game shrincs_thf (slh_wots_position_class s)
+                  (slh_wots_count * 35)%nat)
+           (A ∘ shrincs_R_sl_ud hedged q_s q_h s)%sep
+     + AdvOf (SMUD_game shrincs_thf slh_wots_chain_class
+                (slh_wots_count * 35 * 15)%nat)
+         (A ∘ shrincs_R_sl_ud_final hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_wots_chain_class
+                (slh_wots_count * 35 * 15)%nat)
+         (A ∘ shrincs_R_sl_chain_tcr hedged q_s q_h)%sep
+     + AdvOf (SMPRE_game shrincs_thf slh_wots_chain_class
+                (slh_wots_count * 35 * 15)%nat)
+         (A ∘ shrincs_R_sl_chain_pre hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_fors_leaf_class
+                slh_fors_secret_count)
+         (A ∘ shrincs_R_fors_leaf_tcr hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_tree_class
+                (2 ^ 46 * 10 * 2 * 2 ^ 13)%nat)
+         (A ∘ shrincs_R_sl_tree hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_fors_roots_class (2 ^ 45)%nat)
+         (A ∘ shrincs_R_fors_roots hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_wots_pk_class slh_wots_count)
+         (A ∘ shrincs_R_sl_compress hedged q_s q_h)%sep
+     + 3 * AdvOf (SMTCR_game shrincs_thf slh_fors_leaf_class
+                    slh_fors_secret_count)
+             (shrincs_R_fors_open_tcr hedged q_s q_h LA c vc)
+     + dspr.AdvOf (shrincs_fors_dspr_game slh_fors_secret_count)
+         (shrincs_R_fors_dspr hedged q_s q_h LA c vc)
+     + AdvOf (prf.PRF_game shrincs_khf_prf
+                (2 ^ 64 * wots_c_chain_count +
+                   (slh_wots_count * 35 + slh_fors_secret_count))%nat)
+         (A ∘ shrincs_R_same_prf hedged q_s q_h)%sep
+     + AdvOf (prf.PRF_game shrincs_khf_prf_msg q_s)
+         (A ∘ shrincs_R_same_prf_msg hedged q_s q_h)%sep
+     + ((2 ^ 64)%nat)%:R * ((q_h + 1)%:R / ((2 ^ 256)%nat)%:R)
+     + (q_h + q_s + 1)%:R / ((2 ^ 128)%nat)%:R
+     + AdvOf (fxmss_tree_game (2 ^ 64 - 1))
+         (A ∘ shrincs_R_same_sf_tree hedged q_s q_h)%sep
+     + AdvOf (fxmss_tree_game (2 ^ 64 - 1))
+         (A ∘ shrincs_R_same_sf_tree_binding hedged q_s q_h)%sep
+     + AdvOf (fxmss_tcrx_game (2 ^ 65 - 1))
+         (A ∘ shrincs_R_same_sf_paired hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf wots_c_pk_class (2 ^ 64))
+         (A ∘ shrincs_R_same_sf_early_compress hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf wots_c_hash_class
+                (2 ^ 64 * (wots_c_chain_count * wots_c_w)))
+         (A ∘ shrincs_R_same_sf_early_chain hedged q_s q_h)%sep
+     + \sum_(0 <= s < wots_c_w.-2)
+         AdvOf (SMUD_game shrincs_thf wots_c_hash_class
+                  (2 ^ 64 * wots_c_chain_count))
+           (A ∘ shrincs_R_same_sf_ud hedged q_s q_h s)%sep
+     + AdvOf (fxmss_grind_strong_game (2 ^ 64))
+         (A ∘ shrincs_R_same_sf_grind hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf wots_c_pk_class (2 ^ 64))
+         (A ∘ shrincs_R_same_sf_compress hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf wots_c_hash_class
+                (2 ^ 64 * (wots_c_chain_count * wots_c_w)))
+         (A ∘ shrincs_R_same_sf_chain_tcr hedged q_s q_h)%sep
+     + AdvOf (SMPRE_game shrincs_thf wots_c_hash_class
+                (2 ^ 64 * wots_c_chain_count))
+         (A ∘ shrincs_R_same_sf_chain_pre hedged q_s q_h)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_wots_pk_class slh_wots_count)
+         (A ∘ shrincs_R_same_sl_compress hedged q_s q_h false)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_wots_pk_class slh_wots_count)
+         (A ∘ shrincs_R_same_sl_compress hedged q_s q_h true)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_tree_class
+                (2 ^ 46 * 10 * 2 * 2 ^ 13)%nat)
+         (A ∘ shrincs_R_same_sl_tree hedged q_s q_h false)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_tree_class
+                (2 ^ 46 * 10 * 2 * 2 ^ 13)%nat)
+         (A ∘ shrincs_R_same_sl_tree hedged q_s q_h true)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_wots_chain_class
+                (slh_wots_count * 35 * 15)%nat)
+         (A ∘ shrincs_R_same_sl_chain_tcr hedged q_s q_h)%sep
+     + AdvOf (SMPRE_game shrincs_thf slh_wots_chain_class
+                (slh_wots_count * 35 * 15)%nat)
+         (A ∘ shrincs_R_same_sl_chain_pre hedged q_s q_h)%sep
+     + AdvOf (SMUD_game shrincs_thf slh_wots_chain_class
+                (slh_wots_count * 35 * 15)%nat)
+         (A ∘ shrincs_R_same_sl_ud_final hedged q_s q_h)%sep
+     + \sum_(0 <= s < 15)
+         AdvOf (SMUD_game shrincs_thf (slh_wots_position_class s)
+                  (slh_wots_count * 35)%nat)
+           (A ∘ shrincs_R_same_sl_ud hedged q_s q_h s)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_fors_roots_class (2 ^ 45)%nat)
+         (A ∘ shrincs_R_same_fors_roots hedged q_s q_h false)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_fors_roots_class (2 ^ 45)%nat)
+         (A ∘ shrincs_R_same_fors_roots hedged q_s q_h true)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_fors_leaf_class
+                slh_fors_secret_count)
+         (A ∘ shrincs_R_same_fors_leaf_tcr hedged q_s q_h false)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_fors_leaf_class
+                slh_fors_secret_count)
+         (A ∘ shrincs_R_same_fors_leaf_tcr hedged q_s q_h true)%sep
+     + AdvOf (SMTCR_game shrincs_thf slh_wots_chain_class
+                (slh_wots_count * 35 * 15)%nat)
+         (A ∘ shrincs_R_same_sl_chain_binding hedged q_s q_h)%sep
+     + AdvOf (shrincs_itsr_game q_s)
+         (A ∘ shrincs_R_same_itsr hedged q_s q_h)%sep
+     + dspr.AdvOf (shrincs_fors_dspr_game slh_fors_secret_count)
+         (shrincs_R_same_fors_dspr hedged q_s q_h LA c vc)
+     + 3 * AdvOf (SMTCR_game shrincs_thf slh_fors_leaf_class
+                    slh_fors_secret_count)
+             (shrincs_R_same_fors_open_tcr hedged q_s q_h LA c vc).
+Proof. exact shrincs_suf_reduction. Qed.
+
 Theorem sha256_c_correct :
   @VSU NullExtension.Espec nil nil sha256_QP (Hash.spec_sha256 :: nil) emp.
 Proof. exact HashProof.sha256_c_correct. Qed.
@@ -272,7 +419,7 @@ Proof. exact HashProof.sha256_c_correct. Qed.
 (** ** Classical random-oracle bounds for the hash experiments
 
     These are separate random-function models of the primitive games.
-    They do not replace the concrete functions in the full-scheme theorem
+    They do not replace the concrete functions in the full-scheme theorems
     above. HASH and evaluating CHECK calls share q; EVAL outside the
     reserved class is free. Only the ITSR bound depends on the target cap p.
     PRF and PRF_msg use independent keyed random functions. *)
@@ -320,6 +467,17 @@ Theorem fxmss_grind_rom_bound :
     ValidPackage (loc A) (stcrp_option_rom.I_STCRP_option_rom shrincs_thf (bytes 32)) A_export A ->
     AdvOf (fxmss_grind_rom_game p q) A <= q%:R / ((2 ^ 128)%nat)%:R.
 Proof. exact grind_instances.fxmss_grind_rom_bound. Qed.
+
+(** Strong option grinding also counts a collision at another encoded
+    counter on the same digest. The bound holds for every target cap. *)
+Theorem fxmss_grind_strong_rom_bound :
+  forall (p q : nat) (A : nom_package),
+    ValidPackage (loc A) (stcrp_option_rom.I_STCRP_option_rom shrincs_thf (bytes 32))
+      A_export A ->
+    AdvOf (fxmss_grind_strong_rom_game p q) A <= q%:R / ((2 ^ 128)%nat)%:R.
+Proof.
+exact Shrincs.internal.ssprove.suf.grind.security.fxmss_grind_strong_rom_bound.
+Qed.
 
 Theorem shrincs_tcrx_rom_bound :
   forall (C : tweak -> bool) (partner : tweak -> tweak) (p q : nat)
