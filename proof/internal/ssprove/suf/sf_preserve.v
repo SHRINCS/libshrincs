@@ -15,7 +15,7 @@ From Shrincs.internal.ssprove.fxmss Require Import params games scheme instance
   shape bridge.model bridge.adapter leaf.paths digest.games digest.sampling.
 From Shrincs.internal.ssprove.rom Require Import smud_invariant.
 From Shrincs.internal.ssprove.fxmss Require Import digest.filtered repro.games.
-From Shrincs.internal.ssprove.suf Require Import games prf_games sf_games sf_history.
+From Shrincs.internal.ssprove.suf Require Import games invariant prf_games sf_games sf_history.
 From mathcomp Require Import word_ssrZ word reals distr realsum.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 
@@ -28,11 +28,9 @@ Lemma sf_history_frame P L {T : choiceType} (c : raw_code T) :
   ValidCode L [interface] c -> preserves_state (sf_history P) c.
 Proof.
   move=> hn vc.
-  rewrite -(code_link_scheme L T c emptym vc).
-  apply: preserves_state_link vc _ _.
-  - move=> l v hl h.
-    exact: sf_history_put (hn l hl).
-  - by move=> o /fhas_empty.
+  apply: preserves_state_closed vc _.
+  move=> l v hl h.
+  exact: sf_history_put (hn l hl).
 Qed.
 
 Lemma sf_preserve_record P cm answer :

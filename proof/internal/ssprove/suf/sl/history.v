@@ -20,7 +20,7 @@ From Shrincs.internal.ssprove.shrincs Require Import prf.sampling prf.message pr
 From Shrincs.internal.ssprove.slh Require Import games bridge.table
   fors.forger_form fors.cover fors.cover_ideal fors.cover_hop fors.real_split
   sampling.filter.
-From Shrincs.internal.ssprove.suf Require Import games prf_games prf_lift.
+From Shrincs.internal.ssprove.suf Require Import games invariant prf_games prf_lift.
 From mathcomp Require Import word_ssrZ word reals.
 From mathcomp.experimental_reals Require Import distr realsum.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
@@ -67,10 +67,9 @@ Lemma shrincs_sl_frame (L : Locations) {A : choiceType} (c : raw_code A) :
   ValidCode L [interface] c -> preserves_state shrincs_sl_history c.
 Proof.
   move=> hn vc.
-  rewrite -(code_link_scheme L A c emptym vc).
-  apply: preserves_state_link vc _ _.
-  - move=> l v hl h. exact: shrincs_sl_history_put (hn l hl).
-  - by move=> o /fhas_empty.
+  apply: preserves_state_closed vc _.
+  move=> l v hl h.
+  exact: shrincs_sl_history_put (hn l hl).
 Qed.
 
 Lemma shrincs_sl_read (L : Locations) {A : choiceType} (c : raw_code A)
@@ -82,11 +81,9 @@ Proof.
   move=> hn vc.
   suff hp : preserves_state (fun h' => get_heap h' l = get_heap h l) c.
   { exact: hp h erefl out. }
-  rewrite -(code_link_scheme L A c emptym vc).
-  apply: preserves_state_link vc _ _.
-  - move=> k v hk h'.
-    by rewrite get_set_heap_neq // eq_sym (hn k hk).
-  - by move=> o /fhas_empty.
+  apply: preserves_state_closed vc _.
+  move=> k v hk h'.
+  by rewrite get_set_heap_neq // eq_sym (hn k hk).
 Qed.
 
 (* ------------------------------------------------------------------ *)

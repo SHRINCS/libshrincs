@@ -20,6 +20,19 @@ From mathcomp Require Import reals distr realsum.
 Import PackageNotation Shrincs.games.path_rom Shrincs.internal.ssprove.suf.games.
 #[local] Open Scope package_scope.
 
+(** Code with no imports preserves a predicate closed under writes to
+    its own locations. Both routers use this for their history invariants. *)
+Lemma preserves_state_closed (L : Locations) {A : choiceType} (c : raw_code A)
+    (P : heap -> Prop) (vc : ValidCode L [interface] c) :
+  (forall (l : Location) (v : l), fhas L l ->
+    forall h, P h -> P (set_heap h l v)) -> preserves_state P c.
+Proof.
+  move=> hw.
+  rewrite -(code_link_scheme L A c emptym vc).
+  apply: preserves_state_link vc hw _.
+  by move=> o /fhas_empty.
+Qed.
+
 Section Invariant.
 Context (S : path_rom_scheme).
 
@@ -43,12 +56,10 @@ Lemma consistent_frame (L : Locations) {A : choiceType} (c : raw_code A) :
   ValidCode L [interface] c -> preserves_state consistent c.
 Proof.
   move=> hn vc.
-  rewrite -(code_link_scheme L A c emptym vc).
-  apply: preserves_state_link vc _ _.
-  - move=> l v hl h hc.
-    case: (hn l hl) => ha ht.
-    exact: consistent_put ha ht hc.
-  - by move=> o /fhas_empty.
+  apply: preserves_state_closed vc _.
+  move=> l v hl h hc.
+  case: (hn l hl) => ha ht.
+  exact: consistent_put ha ht hc.
 Qed.
 
 Lemma consistent_attempt h cm :
