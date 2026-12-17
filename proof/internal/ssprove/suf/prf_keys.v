@@ -21,15 +21,7 @@ Import PackageNotation.
 #[local] Open Scope sep_scope.
 
 Lemma shrincs_logged_literal_common : shrincs_logged_common shrincs_prf_literal_inv.
-Proof.
-  split.
-  - move=> l hl s0 s1 [hi _].
-    apply: hi.
-    by fmap_invert hl; fmap_solve.
-  - move=> l v hl.
-    apply: shrincs_prf_literal_put.
-    by fmap_invert hl.
-Qed.
+Proof. shrincs_logged_common_by shrincs_prf_literal_put. Qed.
 
 Lemma r_shrincs_logged_literal_forge hedged accept bit candidate :
   ⊢ ⦃ fun '(s0,s1) => shrincs_prf_literal_inv (s0,s1) ⦄
@@ -41,7 +33,7 @@ Proof.
   eapply r_bind with (mid := fun '(y0,s0) '(y1,s1) =>
     y0 = y1 /\ shrincs_prf_literal_inv (s0,s1)).
   - apply: (r_shrincs_logged_check shrincs_prf_literal_inv (shrincs_secret × bytes 48)
-      3000 snd accept candidate shrincs_logged_literal_common).
+      shrincs_prf_literal_st_loc.1 snd accept candidate shrincs_logged_literal_common).
     move=> s0 s1 hi.
     have hs := shrincs_prf_literal_read s0 s1 _ _ hi erefl erefl.
     change (omap snd (get_heap s0 shrincs_prf_literal_st_loc) =
@@ -65,8 +57,8 @@ Proof.
       (shrincs_logged_locations shrincs_prf_locations) shrincs_prf_literal_inv).
     apply: (shrincs_logged_invariant _ _ _ _ _
       (shrincs_prf_literal_invariant hedged q_s q_h bit)).
-    + by move=> n; rewrite /locations domm_union in_fsetU negb_or => /andP [].
-    + by move=> n; rewrite /shrincs_logged_locations domm_union in_fsetU negb_or => /andP [].
+    + exact: (shrincs_logged_outside (path_rom.ps_locations (shrincs_rom_scheme hedged))).
+    + exact: shrincs_logged_outside.
   - intros id S T arg has.
     rewrite /shrincs_logged_keyed.
     fmap_invert has.
@@ -85,25 +77,7 @@ Proof.
 Qed.
 
 Lemma shrincs_logged_keys_common : shrincs_logged_common shrincs_prf_keys_inv.
-Proof.
-  split.
-  - move=> l hl s0 s1 [hi _].
-    apply: hi.
-    by fmap_invert hl; fmap_solve.
-  - move=> l v hl.
-    apply: shrincs_prf_keys_inv_put.
-    by fmap_invert hl.
-Qed.
-
-Lemma shrincs_logged_sign_link (c : raw_code ('option shrincs_signature)) cm p :
-  code_link (answer ← c ;; record_return (shrincs_rom_scheme false) cm answer) p =
-    (answer ← code_link c p ;; record_return (shrincs_rom_scheme false) cm answer).
-Proof.
-  rewrite code_link_bind.
-  congr (bind _ _).
-  apply: functional_extensionality => answer.
-  exact: shrincs_record_link.
-Qed.
+Proof. shrincs_logged_common_by shrincs_prf_keys_inv_put. Qed.
 
 (** The real backend implements the keyed schedule and the ideal backend
     the uniform schedule, with an identical SIGN continuation in both. *)
@@ -131,10 +105,8 @@ Proof.
     rewrite -unionmA.
     apply: (shrincs_logged_invariant _ _ _ _ _
       (shrincs_prf_keys_inv_invariant shrincs_prf_budget real)).
-    + by move=> n; rewrite /shrincs_logged_locations domm_union in_fsetU negb_or => /andP [].
-    + move=> n.
-      rewrite /shrincs_logged_locations 2!domm_union 2!in_fsetU 2!negb_or.
-      by move=> /andP [/andP [hl _] hr]; rewrite domm_union in_fsetU negb_or hl hr.
+    + exact: shrincs_logged_outside.
+    + exact: shrincs_logged_outside_link.
   - intros id S T arg has.
     fmap_invert has.
     + rewrite !resolve_link !shrincs_logged_genE /shrincs_R_prf_memo

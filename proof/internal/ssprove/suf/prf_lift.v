@@ -38,6 +38,18 @@ Proof.
     exact: hw hs l v (h0 _ hl) (h1 _ hr').
 Qed.
 
+Lemma shrincs_logged_outside L n :
+  n \notin domm (shrincs_logged_locations L) -> n \notin domm L.
+Proof. by rewrite /shrincs_logged_locations domm_union in_fsetU negb_or => /andP []. Qed.
+
+Lemma shrincs_logged_outside_link L P n :
+  n \notin domm (unionm (shrincs_logged_locations L) P) ->
+  n \notin domm (unionm L P).
+Proof.
+  rewrite 2!domm_union 2!in_fsetU 2!negb_or.
+  by move=> /andP [/shrincs_logged_outside hl hr]; rewrite hl hr.
+Qed.
+
 Definition shrincs_logged_common_locations : Locations :=
   [fmap path_rom.ps_done_loc; shrincs_prf_log_loc; shrincs_prf_rom_loc;
     shrincs_returned_loc].
@@ -45,6 +57,15 @@ Definition shrincs_logged_common_locations : Locations :=
 Definition shrincs_logged_common (inv : precond) : Prop :=
   (forall l, fhas shrincs_logged_common_locations l -> get_pre_cond l inv) /\
   (forall l v, fhas shrincs_logged_common_locations l -> put_pre_cond l v inv).
+
+(* In each EU simulation, the heap-ignore component synchronizes the
+   four reads. Its put rule preserves the remaining private relation. *)
+Ltac shrincs_logged_common_by put_rule :=
+  let hl := fresh "hl" in
+  let hi := fresh "hi" in
+  split;
+  [ intros l hl s0 s1 [hi _]; apply hi; fmap_invert hl; fmap_solve
+  | intros l v hl; apply put_rule; fmap_invert hl; reflexivity ].
 
 Lemma shrincs_logged_tail_valid accept candidate pk :
   ValidCode shrincs_logged_common_locations [interface]
@@ -63,6 +84,16 @@ Lemma shrincs_record_link cm answer p :
   code_link (record_return (shrincs_rom_scheme false) cm answer) p =
     record_return (shrincs_rom_scheme false) cm answer.
 Proof. exact: code_link_scheme (shrincs_record_common_valid cm answer). Qed.
+
+Lemma shrincs_logged_sign_link (c : raw_code ('option shrincs_signature)) cm p :
+  code_link (answer ← c ;; record_return (shrincs_rom_scheme false) cm answer) p =
+    (answer ← code_link c p ;; record_return (shrincs_rom_scheme false) cm answer).
+Proof.
+  rewrite code_link_bind.
+  congr (bind _ _).
+  apply: functional_extensionality => answer.
+  exact: shrincs_record_link.
+Qed.
 
 Lemma shrincs_logged_forge_link accept route bit candidate p :
   code_link (shrincs_logged_forge accept route bit candidate) p =
@@ -140,7 +171,7 @@ Proof.
   move=> hc hp.
   rewrite /shrincs_logged_forge.
   eapply r_bind.
-  - exact: (r_shrincs_logged_check inv shrincs_prf_state 3350
+  - exact: (r_shrincs_logged_check inv shrincs_prf_state shrincs_prf_st_loc.1
       shrincs_prf_pk accept candidate hc hp).
   - move=> y0 y1.
     apply r_ret.

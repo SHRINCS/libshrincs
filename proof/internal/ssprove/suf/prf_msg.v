@@ -14,35 +14,15 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.prf_memo.
 From Shrincs Require Import spec games schemes.
 From Shrincs.internal.ssprove.shrincs Require Import prf.experiment prf.reduction
   prf.message_async prf.message_real prf.message_simulation.
-From Shrincs.internal.ssprove.suf Require Import prf_games prf_lift prf_keys.
+From Shrincs.internal.ssprove.suf Require Import prf_games prf_lift.
 From SSProve.Crypt Require Import Async.
 
 Import PackageNotation.
 #[local] Open Scope package_scope.
 #[local] Open Scope sep_scope.
 
-Local Lemma outside_logged L n :
-  n \notin domm (shrincs_logged_locations L) -> n \notin domm L.
-Proof. by rewrite /shrincs_logged_locations domm_union in_fsetU negb_or => /andP []. Qed.
-
-Local Lemma outside_logged_link L P n :
-  n \notin domm (unionm (shrincs_logged_locations L) P) ->
-  n \notin domm (unionm L P).
-Proof.
-  rewrite 2!domm_union 2!in_fsetU 2!negb_or.
-  by move=> /andP [/outside_logged hl hr]; rewrite hl hr.
-Qed.
-
 Lemma shrincs_logged_eager_common : shrincs_logged_common shrincs_prf_msg_eager_inv.
-Proof.
-  split.
-  - move=> l hl s0 s1 [hi _].
-    apply: hi.
-    by fmap_invert hl; fmap_solve.
-  - move=> l v hl.
-    apply: shrincs_prf_msg_eager_put.
-    by fmap_invert hl.
-Qed.
+Proof. shrincs_logged_common_by shrincs_prf_msg_eager_put. Qed.
 
 Lemma shrincs_logged_eager_perfect accept hedged q_s q_h bit :
   perfect shrincs_prf_interface (shrincs_logged_sampledkey accept hedged q_s q_h bit)
@@ -57,8 +37,8 @@ Proof.
         (loc (EAGER (fun _ : unit => dBytes 16)))) shrincs_prf_msg_eager_inv).
     apply: (shrincs_logged_invariant _ _ _ _ _
       (shrincs_prf_msg_eager_invariant hedged q_s q_h bit)).
-    + exact: outside_logged.
-    + exact: outside_logged_link.
+    + exact: shrincs_logged_outside.
+    + exact: shrincs_logged_outside_link.
   - intros id S T arg has.
     rewrite /shrincs_logged_sampledkey /shrincs_logged_R_async.
     fmap_invert has.
@@ -82,15 +62,7 @@ Qed.
 
 Lemma shrincs_logged_msg_real_common q_s :
   shrincs_logged_common (shrincs_prf_msg_real_inv q_s 0).
-Proof.
-  split.
-  - move=> l hl s0 s1 [hi _].
-    apply: hi.
-    by fmap_invert hl; fmap_solve.
-  - move=> l v hl.
-    apply: shrincs_prf_msg_real_inv_put.
-    by fmap_invert hl.
-Qed.
+Proof. shrincs_logged_common_by shrincs_prf_msg_real_inv_put. Qed.
 
 Lemma shrincs_logged_lazy_perfect accept hedged q_s q_h bit :
   perfect shrincs_prf_interface
@@ -113,8 +85,8 @@ Proof.
     rewrite -unionmA.
     apply: (shrincs_logged_invariant _ _ _ _ _
       (shrincs_prf_msg_real_inv_invariant hedged q_s q_h bit)).
-    + exact: outside_logged_link.
-    + exact: outside_logged_link.
+    + exact: shrincs_logged_outside_link.
+    + exact: shrincs_logged_outside_link.
   - intros id S T arg has.
     rewrite /shrincs_logged_R_async.
     fmap_invert has.
@@ -151,15 +123,7 @@ Qed.
 
 Lemma shrincs_logged_msg_ideal_common q_s :
   shrincs_logged_common (shrincs_prf_msg_inv q_s 0).
-Proof.
-  split.
-  - move=> l hl s0 s1 [hi _].
-    apply: hi.
-    by fmap_invert hl; fmap_solve.
-  - move=> l v hl.
-    apply: shrincs_prf_msg_inv_put.
-    by fmap_invert hl.
-Qed.
+Proof. shrincs_logged_common_by shrincs_prf_msg_inv_put. Qed.
 
 Lemma shrincs_logged_msg_ideal accept hedged q_s q_h bit :
   perfect shrincs_prf_interface (shrincs_logged_post_prf accept hedged q_s q_h None bit)
@@ -178,8 +142,8 @@ Proof.
     rewrite -unionmA.
     apply: (shrincs_logged_invariant _ _ _ _ _
       (shrincs_prf_msg_inv_invariant hedged q_s q_h bit)).
-    + exact: outside_logged.
-    + exact: outside_logged_link.
+    + exact: shrincs_logged_outside.
+    + exact: shrincs_logged_outside_link.
   - intros id S T arg has.
     rewrite /shrincs_logged_post_prf.
     fmap_invert has.
