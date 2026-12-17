@@ -6,12 +6,11 @@
 (** * Shrincs.internal.ssprove.suf.instances
 
     Strong unforgeability of the full scheme splits into ordinary EU-CMA
-    and a fresh signature on an attempted context and message. The public
-    security theorem bounds the first term for this same canonical prefix.
-    The second term remains a separate reduction problem. *)
+    and a fresh signature on an attempted context and message. The EU-CMA
+    reduction bounds the first term for this same canonical prefix. *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude.
-From Shrincs Require Import spec games schemes theorem.
+From Shrincs Require Import spec games schemes.
 From Shrincs.internal.ssprove.shrincs Require Import prf.reduction theorem.
 From Shrincs.internal.ssprove.suf Require Import games split.
 From mathcomp Require Import reals.
@@ -106,7 +105,7 @@ Proof.
   cbv zeta.
   rewrite shrincs_suf_split.
   apply: lerD; last exact: lexx.
-  exact: (proj2 (proj2 shrincs_full_correct_and_secure) hedged q_s q_h LA c vc).
+  exact: (shrincs_full_secure hedged q_s q_h LA c vc).
 Qed.
 
 End Instantiation.
