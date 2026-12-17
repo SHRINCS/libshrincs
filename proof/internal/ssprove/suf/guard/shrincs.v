@@ -22,7 +22,7 @@ Context (hedged : bool) (q_s q_h : nat).
 
 Lemma shrincs_suf_calls (o : opsig) (x : src o) n answer :
   fhas (path_rom.I_EUCMA (shrincs_rom_scheme hedged)) o ->
-  AdvOf (Shrincs.internal.ssprove.suf.instances.shrincs_suf_game hedged q_s q_h)
+  AdvOf (Shrincs.schemes.shrincs_suf_game hedged q_s q_h)
     (guard_calls o x n answer) = 0%R.
 Proof. exact (suf_calls (shrincs_rom_scheme hedged) q_s q_h o x n answer). Qed.
 

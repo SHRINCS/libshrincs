@@ -13,7 +13,6 @@
 From Shrincs.internal.ssprove.lib Require Import prelude toolkit.relational_rules
   toolkit.batch_map toolkit.hop_tactics chain.core chain.target_loops chain.tcr_extra
   chain.pre_loops chain.pre_terminal.
-From Shrincs.internal.ssprove.suf.grind Require Import experiment instances.
 From Shrincs.internal.ssprove.wots Require Import params scheme games hop.intermediates
   hop.chain_common hop.compress analysis.
 From Shrincs.internal.ssprove Require Import shape.

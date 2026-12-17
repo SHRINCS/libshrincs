@@ -18,9 +18,6 @@ From mathcomp Require Import reals.
 Import PackageNotation GRing.Theory Num.Theory Order.POrderTheory.
 #[local] Open Scope ring_scope.
 
-Definition shrincs_suf_game (hedged : bool) (q_s q_h : nat) :=
-  SUF_game (shrincs_rom_scheme hedged) q_s q_h.
-
 Definition shrincs_same_game (hedged : bool) (q_s q_h : nat) :=
   SAME_game (shrincs_rom_scheme hedged) q_s q_h.
 

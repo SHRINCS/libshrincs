@@ -676,6 +676,101 @@ Definition STCRP_option_game (b : bool) : game I_STCRP_option :=
 End STCRPOptionGame.
 End stcrp_option.
 
+(** Strong option grinding compares encoded inputs. A second counter on
+    the same digest can win if its encoding differs and the hashes agree.
+    Two counters with the same encoding cannot witness a collision. *)
+Module stcrp_option_strong.
+
+Import stcrp_option.
+
+Section Game.
+Context (T : thf) (target_class : th_T T -> bool).
+Context (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat).
+
+Definition STCRP_option_strong_game (b : bool) :
+    game (I_STCRP_option T Mb) :=
+  [package [fmap (stcr_option_pp_loc T) ; (stcr_option_tgts_loc T Mb) ;
+    (stcr_option_tws_loc T) ; stcr_option_rev_loc ] ;
+    [ SQUERY ] : { th_T T × Mb ~> 'option (th_N T × 'nat) } '(t, m) {
+      #assert (target_class t) ;;
+      revealed ← get stcr_option_rev_loc ;;
+      #assert ~~ revealed ;;
+      tws ← get (stcr_option_tws_loc T) ;;
+      #assert (size tws < p)%N ;;
+      #assert (anchor t \notin tws) ;;
+      #put (stcr_option_tws_loc T) := rcons tws (anchor t) ;;
+      ppo ← get (stcr_option_pp_loc T) ;;
+      pp ← match ppo with
+           | Some pp => ret pp
+           | None =>
+               pp ← th_dPP T ;;
+               #put (stcr_option_pp_loc T) := Some pp ;;
+               ret pp
+           end ;;
+      let found := [seq i <- iota 0 cap |
+        let q := enc t m i in
+        if target_class q.1 then prp (th_eval T pp q.1 q.2) else false] in
+      match found with
+      | i :: _ =>
+          tgts ← get (stcr_option_tgts_loc T Mb) ;;
+          #put (stcr_option_tgts_loc T Mb) :=
+            setm tgts (size tws) (t, (m, i)) ;;
+          ret (Some (th_eval T pp (enc t m i).1 (enc t m i).2, i))
+      | [::] =>
+          ret None
+      end
+    } ;
+    [ SGETPP ] : { 'unit ~> th_PP T } (_) {
+      ppo ← get (stcr_option_pp_loc T) ;;
+      pp ← match ppo with
+           | Some pp => ret pp
+           | None =>
+               pp ← th_dPP T ;;
+               #put (stcr_option_pp_loc T) := Some pp ;;
+               ret pp
+           end ;;
+      #put stcr_option_rev_loc := true ;;
+      ret pp
+    } ;
+    [ SCHECK ] : { 'nat × (Mb × 'nat) ~> 'bool } '(j, (m, ctr)) {
+      revealed ← get stcr_option_rev_loc ;;
+      #assert revealed ;;
+      pp ← getSome (stcr_option_pp_loc T) ;;
+      if b then
+        tgts ← get (stcr_option_tgts_loc T Mb) ;;
+        match getm tgts j with
+        | Some (t0, (m0, i0)) =>
+            let target := enc t0 m0 i0 in
+            let candidate := enc t0 m ctr in
+            ret (if target_class target.1 && target_class candidate.1 then
+                   (candidate != target) &&
+                   (th_eval T pp target.1 target.2 ==
+                    th_eval T pp candidate.1 candidate.2)
+                 else false)
+        | None => ret false
+        end
+      else
+        ret false
+    } ;
+    [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+      #assert ~~ (target_class t) ;;
+      ppo ← get (stcr_option_pp_loc T) ;;
+      pp ← match ppo with
+           | Some pp => ret pp
+           | None =>
+               pp ← th_dPP T ;;
+               #put (stcr_option_pp_loc T) := Some pp ;;
+               ret pp
+           end ;;
+      ret (th_eval T pp t m)
+    }
+  ].
+
+End Game.
+End stcrp_option_strong.
+
 Module tcrx.
 
 Import PackageNotation.
@@ -971,7 +1066,7 @@ Import PackageNotation.
 #[local] Open Scope package_scope.
 #[local] Open Scope sep_scope.
 
-(** Signing requests select a path, but freshness is over messages alone.
+(** Signing requests select a path. EU-CMA freshness is over messages alone.
    Every admitted signing attempt is logged, including failures. Preparation
    returns persistent successor state separately from the optional signature.
    A single shared table supplies the ROM to signing, verification and external
@@ -1060,7 +1155,7 @@ Definition gen_body (sp : ps_Setup S) : raw_code (ps_Pk S) :=
   ret pk.
 
 (* Every admitted signing query is logged before validity or success is known,
-   so a forgery on an attempted message never counts. *)
+   so a forgery on an attempted message never counts in EU-CMA. *)
 Definition sign_body (q_s : nat) (q : ps_Msg S × 'bool) :
     raw_code ('option (ps_Sig S)) :=
   st ← getSome ps_st_loc ;;
@@ -1159,6 +1254,95 @@ Proof.
 Defined.
 
 End Experiment.
+
+(** The second log records exactly the pairs returned by SIGN. A failed
+    attempt consumes its slot and retains the state changes of [sign_body]
+    without adding a pair. *)
+Module logged.
+
+Section Experiment.
+Context (S : path_rom_scheme).
+
+Definition returned_loc :=
+  mkloc 5000 ([::] : seq (ps_Msg S × ps_Sig S)).
+
+Definition locations : Locations :=
+  unionm (ps_locations S) [fmap returned_loc].
+
+(** The message includes its context in the SHRINCS instance. The requested
+    path is encoded in the signature bytes and needs no separate field. *)
+Definition freshness : Type :=
+  seq (ps_Msg S) -> seq (ps_Msg S × ps_Sig S) ->
+  (ps_Msg S × ps_Sig S) -> bool.
+
+Definition suf_fresh : freshness :=
+  fun _ returned candidate => candidate \notin returned.
+
+Definition record_return (cm : ps_Msg S) (answer : option (ps_Sig S)) :
+    raw_code ('option (ps_Sig S)) :=
+  match answer with
+  | None => ret None
+  | Some sig =>
+      returned ← get returned_loc ;;
+      #put returned_loc := (cm, sig) :: returned ;;
+      ret (Some sig)
+  end.
+
+Definition sign_with_log (q_s : nat) (q : ps_Msg S × 'bool) :
+    raw_code ('option (ps_Sig S)) :=
+  answer ← sign_body S q_s q ;;
+  record_return q.1 answer.
+
+(** Verification precedes the experiment bit even when [accept] rejects
+    the candidate. Both logs are read on both bits. *)
+Definition check_body (accept : freshness)
+    (candidate : ps_Msg S × ps_Sig S) : raw_code 'bool :=
+  st ← getSome (ps_st_loc S) ;;
+  done ← get ps_done_loc ;;
+  #assert ~~ done ;;
+  #put ps_done_loc := true ;;
+  attempts ← get (ps_log_loc S) ;;
+  returned ← get returned_loc ;;
+  if ps_message_valid S candidate.1 then
+    md ← optional_lookup S
+      (ps_verify_query S st.2 candidate.1 candidate.2) ;;
+    ret (ps_verify_finish S st.2 candidate.1 candidate.2 md &&
+      accept attempts returned candidate)
+  else ret false.
+
+Definition forge_body (accept : freshness) (bit : bool)
+    (candidate : ps_Msg S × ps_Sig S) : raw_code 'bool :=
+  verdict ← check_body accept candidate ;;
+  ret (bit && verdict).
+
+Definition experiment (accept : freshness) (q_s q_h : nat) (bit : bool) :
+    game (I_EUCMA S).
+Proof.
+  notypeclasses refine [package locations;
+    [ GEN ] : { ps_Setup S ~> ps_Pk S } (sp) {
+      gen_body S sp };
+    [ SIGN ] : { ps_Msg S × 'bool ~> 'option (ps_Sig S) } (q) {
+      sign_with_log q_s q };
+    [ HASH ] : { ps_Hin S ~> 'option (ps_Hout S) } (x) {
+      hash_body S q_h x };
+    [ FORGE ] : { ps_Msg S × ps_Sig S ~> 'bool } (candidate) {
+      forge_body accept bit candidate }
+  ].
+  ssprove_valid.
+  all: unfold forge_body, check_body, sign_with_log, record_return,
+    gen_body, sign_body, hash_body, optional_lookup, shared_lookup.
+  all: ssprove_valid.
+Defined.
+
+End Experiment.
+End logged.
+
+(** Strong unforgeability uses the same canonical forger and budgets as
+    EU-CMA. It rejects a replay of any returned message-signature pair. *)
+Definition SUF_game (S : path_rom_scheme) (q_s q_h : nat) (bit : bool) :
+    game (I_EUCMA S) :=
+  logged.experiment S (logged.suf_fresh S) q_s q_h bit.
+
 End path_rom.
 
 (** Interleaved target-subset resilience (ITSR) of a keyed hash. A new public
@@ -2247,6 +2431,77 @@ Defined.
 
 End Game.
 End stcrp_option_rom.
+
+(** The strong check charges a distinct encoded candidate even on the
+    target digest. It shares the ordinary option game's search and table. *)
+Module stcrp_option_strong_rom.
+
+Import stcrp_option stcrp_option_rom.
+
+Section Game.
+Context (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p q : nat).
+
+Definition check_body (b : bool) j (m : Mb) ctr : raw_code 'bool :=
+  revealed ← get smtcr.tcr_rev_loc ;;
+  #assert revealed ;;
+  pp ← getSome (smtcr.tcr_pp_loc T) ;;
+  tgts ← get (stcr_option_tgts_loc T Mb) ;;
+  match getm tgts j with
+  | None => ret false
+  | Some (t0, (m0, i0)) =>
+      let target := enc t0 m0 i0 in
+      let candidate := enc t0 m ctr in
+      if C target.1 && C candidate.1 && (candidate != target) then
+        rom_charge count_id q ;;
+        y ← read_hash T ((pp, candidate.1), candidate.2) ;;
+        y0 ← read_hash T ((pp, target.1), target.2) ;;
+        ret (if b then y == y0 else false)
+      else ret false
+  end.
+
+Lemma check_body_valid (I : Interface) b j m ctr :
+  ValidCode (locations T Mb) I (check_body b j m ctr).
+Proof.
+rewrite /check_body.
+ssprove_valid.
+all: first [exact: charge_valid | exact: read_hash_valid].
+Qed.
+
+Definition STCRP_option_strong_rom (b : bool) :
+    game (I_STCRP_option_rom T Mb).
+Proof.
+notypeclasses refine [package (locations T Mb);
+  [ SQUERY ] : { th_T T × Mb ~> 'option (th_N T × 'nat) } '(t, m) {
+    query_body T C Mb anchor enc prp cap p t m
+  };
+  [ SGETPP ] : { 'unit ~> th_PP T } (_) {
+    pp ← get_pp T ;;
+    #put smtcr.tcr_rev_loc := true ;;
+    ret pp
+  };
+  [ SCHECK ] : { 'nat × (Mb × 'nat) ~> 'bool } '(j, (m, ctr)) {
+    check_body b j m ctr
+  };
+  [ EVAL ] : { th_T T × th_M T ~> th_N T } '(t, m) {
+    #assert ~~ (C t) ;;
+    pp ← get_pp T ;;
+    read_hash T ((pp, t), m)
+  };
+  [ HASH ] : { hash_input T ~> th_N T } (x) {
+    rom_charge count_id q ;;
+    read_hash T x
+  }
+].
+ssprove_valid.
+all: first [exact: query_body_valid | exact: check_body_valid |
+  exact: get_pp_valid | exact: read_hash_valid | exact: charge_valid].
+Defined.
+
+End Game.
+End stcrp_option_strong_rom.
 
 (** Random-oracle TCRX preserves partner-orbit reservation, cap p and
     the win test of TCRX_game. XCHECK evaluates only after its class, orbit

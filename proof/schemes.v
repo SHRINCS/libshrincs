@@ -194,9 +194,19 @@ Definition fxmss_grind_game (p : nat) :=
   stcrp_option.STCRP_option_game shrincs_thf wots_c_grind_class
     (bytes 32) grinding_anchor wots_c_grind_enc wots_c_grind_prp wots_c_counter_max p.
 
+Definition fxmss_grind_strong_game (p : nat) :=
+  stcrp_option_strong.STCRP_option_strong_game
+    shrincs_thf wots_c_grind_class (bytes 32) grinding_anchor
+    wots_c_grind_enc wots_c_grind_prp wots_c_counter_max p.
+
 Definition fxmss_grind_rom_game p q :=
   stcrp_option_rom.STCRP_option_rom shrincs_thf wots_c_grind_class
     (bytes 32) grinding_anchor wots_c_grind_enc wots_c_grind_prp wots_c_counter_max p q.
+
+Definition fxmss_grind_strong_rom_game p q :=
+  stcrp_option_strong_rom.STCRP_option_strong_rom
+    shrincs_thf wots_c_grind_class (bytes 32) grinding_anchor
+    wots_c_grind_enc wots_c_grind_prp wots_c_counter_max p q.
 
 (* Tree and compression targets share paired address coordinates. *)
 Definition fxmss_tree_class (t : tweak) : bool :=
@@ -542,6 +552,9 @@ Definition shrincs_rom_scheme (hedged : bool) : path_rom.path_rom_scheme := {|
 
 Definition shrincs_eucma_game (hedged : bool) (q_s q_h : nat) :=
   path_rom.EUCMA_game (shrincs_rom_scheme hedged) q_s q_h.
+
+Definition shrincs_suf_game (hedged : bool) (q_s q_h : nat) :=
+  path_rom.SUF_game (shrincs_rom_scheme hedged) q_s q_h.
 
 Definition shrincs_forger (hedged : bool) (LA : Locations)
     (c : raw_code (shrincs_message × shrincs_signature))

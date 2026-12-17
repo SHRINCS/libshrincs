@@ -38,9 +38,9 @@ Qed.
 
 Lemma erase_sign q h :
   dmargin (tw_pair erase) (Pr_code (path_rom.sign_body S q_s q) h) =
-  dmargin (tw_pair erase) (Pr_code (sign_body S q_s q) h).
+  dmargin (tw_pair erase) (Pr_code (sign_with_log S q_s q) h).
 Proof.
-  rewrite /sign_body -{1}(bind_ret _ (path_rom.sign_body S q_s q)).
+  rewrite /sign_with_log -{1}(bind_ret _ (path_rom.sign_body S q_s q)).
   rewrite !Pr_code_bind !dmargin_dlet_ext.
   apply: eq_dlet => -[[sig|] s].
   - (* Erase the one write that records a successful reply. *)

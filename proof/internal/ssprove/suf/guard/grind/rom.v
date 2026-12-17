@@ -11,7 +11,6 @@
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import oracle.
-From Shrincs.internal.ssprove.suf.grind Require Import experiment.
 
 Import PackageNotation smtcr stcrp_option stcrp_option_rom
   stcrp_option_strong_rom.

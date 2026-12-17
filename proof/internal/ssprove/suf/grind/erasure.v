@@ -16,7 +16,7 @@ From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
   oracle smtcr smtcr_shadow grind_shadow grind_erasure
   heap_erasure completion completed_invariant.
-From Shrincs.internal.ssprove.suf.grind Require Import experiment shadow.
+From Shrincs.internal.ssprove.suf.grind Require Import shadow.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smtcr smtcr_rom smtcr_shadow grind_shadow.

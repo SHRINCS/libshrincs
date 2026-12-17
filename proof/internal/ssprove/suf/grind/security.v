@@ -21,7 +21,7 @@ From Shrincs.internal.ssprove.rom Require Import
 From Shrincs.internal.ssprove.rom Require Import
   grind_security grind_encoding smtcr_instances grind_erasure.
 From Shrincs.internal.ssprove.suf.grind Require Import
-  experiment instances shadow warm erasure bound.
+  shadow warm erasure bound.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smtcr stcrp_option_rom

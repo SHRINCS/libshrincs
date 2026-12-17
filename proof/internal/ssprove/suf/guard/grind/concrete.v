@@ -10,7 +10,6 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games.
-From Shrincs.internal.ssprove.suf.grind Require Import experiment.
 From mathcomp.experimental_reals Require Import distr.
 
 Import PackageNotation stcrp_option stcrp_option_strong.

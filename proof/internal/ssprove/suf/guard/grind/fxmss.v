@@ -10,8 +10,7 @@
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games schemes.
-From Shrincs.internal.ssprove.suf.grind Require Import
-  instances encoding.
+From Shrincs.internal.ssprove.suf.grind Require Import encoding.
 From Shrincs.internal.ssprove.suf.guard.grind Require Import concrete rom.
 
 Import PackageNotation stcrp_option stcrp_option_rom.

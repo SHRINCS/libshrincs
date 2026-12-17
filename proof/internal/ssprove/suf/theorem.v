@@ -26,7 +26,6 @@ From Shrincs.internal.ssprove.shrincs Require Import
 From Shrincs.internal.ssprove.suf Require Import games instances prf_games same
   sf_games sf_router sf_history sf_known sf_tree sf_paired sf_tree_bound
   sf_input sf_early sf_prepared sf_reductions sf_bound.
-From Shrincs.internal.ssprove.suf.grind Require Import instances.
 From Shrincs.internal.ssprove.suf.sl Require Import
   recheck router tcr ud world wots rigid cases candidate charge ladder
   separation opening bound public.

@@ -91,10 +91,10 @@ Proof.
 Qed.
 
 Lemma consistent_sign q_s (q : ps_Msg S × 'bool) :
-  preserves_state consistent (sign_body S q_s q).
+  preserves_state consistent (sign_with_log S q_s q).
 Proof.
   move=> h hc out.
-  rewrite /sign_body Pr_code_bind => /dinsupp_dlet [[response h'] hr ho].
+  rewrite /sign_with_log Pr_code_bind => /dinsupp_dlet [[response h'] hr ho].
   have hc' : consistent h' := consistent_legacy_sign q_s q h hc (response,h') hr.
   have hm : q.1 \in get_heap h' (ps_log_loc S).
   { apply/negPn/negP => hout.

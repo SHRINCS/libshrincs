@@ -17,7 +17,7 @@ From Shrincs.internal.ssprove.rom Require Import
   grind grind_shadow grind_seed
   completion completed_invariant completed_kernel.
 From Shrincs.internal.ssprove.rom Require Import grind_warm.
-From Shrincs.internal.ssprove.suf.grind Require Import experiment shadow.
+From Shrincs.internal.ssprove.suf.grind Require Import shadow.
 From mathcomp Require Import reals distr realsum.
 
 Import PackageNotation smtcr stcrp_option_rom GRing.Theory.

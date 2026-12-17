@@ -82,7 +82,7 @@ Context (S : path_rom_scheme) (q_s q_h : nat).
     executions that exhaust either counter. *)
 Lemma experiment_calls accept (o : opsig) (x : src o) n answer :
   fhas (I_EUCMA S) o ->
-  AdvOf (Shrincs.internal.ssprove.suf.games.experiment S accept q_s q_h)
+  AdvOf (Shrincs.games.path_rom.logged.experiment S accept q_s q_h)
     (guard_calls o x n answer) = 0%R.
 Proof.
   move=> ho.
@@ -106,7 +106,7 @@ Qed.
 
 Lemma suf_calls (o : opsig) (x : src o) n answer :
   fhas (I_EUCMA S) o ->
-  AdvOf (Shrincs.internal.ssprove.suf.games.SUF_game S q_s q_h)
+  AdvOf (Shrincs.games.path_rom.SUF_game S q_s q_h)
     (guard_calls o x n answer) = 0%R.
 Proof. exact: experiment_calls. Qed.
 
@@ -126,10 +126,10 @@ Lemma sign_budget_abort (q : ps_Msg S × 'bool) h st :
   get_heap h (ps_st_loc S) = Some st ->
   get_heap h ps_done_loc = false ->
   (q_s <= get_heap h ps_scnt_loc)%nat ->
-  Pr_code (sign_body S q_s q) h = Pr_code fail h.
+  Pr_code (sign_with_log S q_s q) h = Pr_code fail h.
 Proof.
   move=> hst hd hq.
-  rewrite /sign_body Pr_code_bind (ps_sign_budget_abort S q_s q h st hst hd hq).
+  rewrite /sign_with_log Pr_code_bind (ps_sign_budget_abort S q_s q h st hst hd hq).
   by rewrite !Pr_code_fail dlet_null_ext.
 Qed.
 
@@ -140,13 +140,13 @@ Lemma sign_domain_refusal (q : ps_Msg S × 'bool) h st :
   get_heap h ps_done_loc = false ->
   (get_heap h ps_scnt_loc < q_s)%nat ->
   ~~ ps_message_valid S q.1 ->
-  Pr_code (sign_body S q_s q) h =
+  Pr_code (sign_with_log S q_s q) h =
     Pr_code (ret None)
       (set_heap (set_heap h ps_scnt_loc (get_heap h ps_scnt_loc).+1)
         (ps_log_loc S) (q.1 :: get_heap h (ps_log_loc S))).
 Proof.
   move=> hst hd hq hm.
-  rewrite /sign_body Pr_code_bind
+  rewrite /sign_with_log Pr_code_bind
     (ps_sign_domain_refusal S q_s q h st hst hd hq hm).
   by rewrite {1}Pr_code_ret dlet_unit_ext.
 Qed.

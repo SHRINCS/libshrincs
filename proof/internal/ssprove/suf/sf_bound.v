@@ -16,7 +16,6 @@ From Shrincs.internal.ssprove.fxmss Require Import params games instance
   bound.canonical leaf.known_message_game leaf.known_message leaf.uniform
   leaf.chain_tcr.reduction leaf.chain_pre.reduction.
 From Shrincs.internal.ssprove.shrincs Require Import prf.experiment security theorem.
-From Shrincs.internal.ssprove.suf.grind Require Import instances.
 From Shrincs.internal.ssprove.suf Require Import games prf_games prf_lift sf_games sf_router
   sf_history sf_known sf_tree sf_paired sf_tree_bound sf_link sf_input sf_early
   sf_prepared sf_reductions sf_leaf_bound.

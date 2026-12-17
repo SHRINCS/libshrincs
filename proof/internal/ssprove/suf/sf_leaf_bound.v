@@ -15,7 +15,6 @@ From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.fxmss Require Import params games bound.canonical
   leaf.known_message_game leaf.known_message leaf.uniform
   leaf.chain_tcr.reduction leaf.chain_pre.reduction.
-From Shrincs.internal.ssprove.suf.grind Require Import instances.
 From Shrincs.internal.ssprove.suf Require Import sf_games sf_known sf_input
   sf_early sf_early_hop sf_prepared sf_ud sf_reductions sf_suffix sf_zero sf_grind_hop.
 From mathcomp Require Import reals distr realsum.

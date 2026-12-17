@@ -66,7 +66,7 @@ Proof.
       rewrite /experiment /resolve /= coerce_kleisliE.
       exact: r_shrincs_prf_literal_gen.
     + rewrite shrincs_logged_signE /shrincs_keyed_game shrincs_prf_resolve_sign.
-      rewrite /experiment /resolve /= coerce_kleisliE /sign_body.
+      rewrite /experiment /resolve /= coerce_kleisliE /sign_with_log.
       exact: (r_shrincs_logged_sign _ _ _ _ shrincs_logged_literal_common
         (r_shrincs_prf_literal_sign hedged q_s arg)).
     + rewrite shrincs_logged_hashE /shrincs_keyed_game shrincs_prf_resolve_hash.
