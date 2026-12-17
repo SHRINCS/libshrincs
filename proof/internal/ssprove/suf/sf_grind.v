@@ -72,11 +72,11 @@ Lemma sf_grind_collision sp pp a md entry mw c :
     (Th pp (wots_c_grind_enc (shrincs_fxmss_grind_tweak a) md c).1
        (wots_c_grind_enc (shrincs_fxmss_grind_tweak a) md c).2 ==
      Th pp (wots_c_grind_enc (shrincs_fxmss_grind_tweak a) mw.1
-       (wcp_sig_decode (shrincs_fxmss_leaf_params shrincs_fxmss_sha256 a sp.1 (uint U8
-         sp.2)) mw.2).2).1
+         (wcp_sig_decode
+           (shrincs_fxmss_leaf_params shrincs_fxmss_sha256 a sp.1 (uint U8 sp.2)) mw.2).2).1
        (wots_c_grind_enc (shrincs_fxmss_grind_tweak a) mw.1
-       (wcp_sig_decode (shrincs_fxmss_leaf_params shrincs_fxmss_sha256 a sp.1 (uint U8
-         sp.2)) mw.2).2).2).
+         (wcp_sig_decode
+           (shrincs_fxmss_leaf_params shrincs_fxmss_sha256 a sp.1 (uint U8 sp.2)) mw.2).2).2).
 Proof.
   move=> he hc.
   rewrite (sf_verdict_before_chain sf_new_input 0 sp pp a md entry mw isT).
@@ -91,8 +91,8 @@ Proof.
     exact: (find_counter_lt (sf_W sp a) pp md c hfnd).
   - apply/eqP.
     symmetry.
-    apply: (wcp_digits_inj (shrincs_fxmss_leaf_params shrincs_fxmss_sha256 a sp.1 (uint U8
-    sp.2))).
+    apply: (wcp_digits_inj
+      (shrincs_fxmss_leaf_params shrincs_fxmss_sha256 a sp.1 (uint U8 sp.2))).
     exact: hd.
 Qed.
 
@@ -128,5 +128,6 @@ Lemma sf_grind_resolve p b j m c :
      end
    else ret false).
 Proof.
-  by rewrite /fxmss_grind_strong_game /stcrp_option_strong.STCRP_option_strong_game /resolve /= coerce_kleisliE.
+  by rewrite /fxmss_grind_strong_game /stcrp_option_strong.STCRP_option_strong_game
+    /resolve /= coerce_kleisliE.
 Qed.

@@ -50,8 +50,7 @@ Local Opaque shrincs_fxmss_lookup.
 
 Lemma sf_digest_forge_step P fresh filter cm sg {T : choiceType}
     (k : bool -> raw_code T) h :
-  Pr_code (v ← sf_local_check P fresh filter sf_all cm sg ;; k v) h
-    =
+  Pr_code (v ← sf_local_check P fresh filter sf_all cm sg ;; k v) h =
   match get_heap h shrincs_fxmss_st_loc with
   | None => dnull
   | Some st =>

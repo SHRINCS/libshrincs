@@ -159,14 +159,13 @@ Lemma sf_chain_tcr_table_collision sp pp sd uss i mw jc u :
   i < size (shrincs_fxmss_schedule sp) ->
   let a := leaf_coord_at sp i in
   let entry := nth prepared_leaf_default (r_chain_tcr_entries sp pp sd
-    (shrincs_fxmss_schedule sp) uss)
-    i in
+    (shrincs_fxmss_schedule sp) uss) i in
   sf_verdict gate 2 sp pp a (leaf_committed_digest sd a) entry mw ->
-  prepared_leaf_chain_decision sp pp a (leaf_committed_digest sd a) entry mw = Some (jc,
-    u) ->
+  prepared_leaf_chain_decision sp pp a (leaf_committed_digest sd a) entry mw =
+    Some (jc, u) ->
   exists t m0,
-    [/\ getm (qmap_from 0 (r_chain_tcr_queries sp pp sd (shrincs_fxmss_schedule sp)
-      uss))
+    [/\ getm (qmap_from 0 (r_chain_tcr_queries sp pp sd
+      (shrincs_fxmss_schedule sp) uss))
         (r_chain_tcr_offset sp pp sd i + jc) = Some (t, m0),
       tval u != m0 & Th pp t (tval u) = Th pp t m0].
 Proof.
@@ -185,8 +184,8 @@ Proof.
   have [t [m0 [hq hne hcol]]] := sf_chain_tcr_encoded_collision sp pp a
     (leaf_committed_digest sd a) mw (nth [::] uss i) jc u hus hwin hdec.
   exists t, m0; split=> //.
-  have hm := qmap_from_get 0 (r_chain_tcr_queries sp pp sd (shrincs_fxmss_schedule sp)
-    uss)
+  have hm := qmap_from_get 0 (r_chain_tcr_queries sp pp sd
+      (shrincs_fxmss_schedule sp) uss)
     (r_chain_tcr_offset sp pp sd i + jc).
   rewrite add0n in hm.
   rewrite hm /r_chain_tcr_offset.
@@ -285,11 +284,10 @@ Lemma sf_chain_pre_table_preimage sp pp sd uss i mw jc u :
   i < size (shrincs_fxmss_schedule sp) ->
   let a := leaf_coord_at sp i in
   let entry := nth prepared_leaf_default (r_chain_pre_entries sp pp sd
-    (shrincs_fxmss_schedule sp) uss)
-    i in
+    (shrincs_fxmss_schedule sp) uss) i in
   sf_verdict gate 3 sp pp a (leaf_committed_digest sd a) entry mw ->
-  prepared_leaf_pre_decision sp pp a (leaf_committed_digest sd a) entry mw = Some (jc,
-    u) ->
+  prepared_leaf_pre_decision sp pp a (leaf_committed_digest sd a) entry mw =
+    Some (jc, u) ->
   exists t m0,
     getm (qmap_from 0 (r_chain_pre_queries sp pp sd (shrincs_fxmss_schedule sp) uss))
         (r_chain_pre_offset sp pp sd i + jc) = Some (t, m0) /\
@@ -310,8 +308,8 @@ Proof.
   have [t [m0 [hq hcol]]] := sf_chain_pre_encoded_preimage sp pp a
     (leaf_committed_digest sd a) mw (nth [::] uss i) jc u hus hwin hdec.
   exists t, m0; split=> //.
-  have hm := qmap_from_get 0 (r_chain_pre_queries sp pp sd (shrincs_fxmss_schedule sp)
-    uss)
+  have hm := qmap_from_get 0 (r_chain_pre_queries sp pp sd
+      (shrincs_fxmss_schedule sp) uss)
     (r_chain_pre_offset sp pp sd i + jc).
   rewrite add0n in hm.
   rewrite hm /r_chain_pre_offset.

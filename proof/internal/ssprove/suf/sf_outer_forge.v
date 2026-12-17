@@ -14,9 +14,11 @@ From Shrincs Require Import spec games schemes.
 From Shrincs.internal.ssprove.fxmss Require Import
   params shape games instance tree.nodes leaf.opening leaf.commitments
   leaf.known_message_game leaf.paths leaf.context leaf.outer_state leaf.known_message
-  scheme tree.forgery tree.classify paired.reduction digest.filtered leaf.outer_forge leaf.outer_sign leaf.outer_hop.
+  scheme tree.forgery tree.classify paired.reduction digest.filtered
+  leaf.outer_forge leaf.outer_sign leaf.outer_hop.
 From Shrincs.internal.ssprove.lib.math Require Import merkle.
-From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor sf_known sf_outer_check.
+From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor
+  sf_known sf_outer_check.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 
 Import PackageNotation.
@@ -40,35 +42,38 @@ Proof.
   refine (r_get_vs_get_remember_rhs (pre := leaf_outer_inv) _).
   - move=> [h0 h1] hi; apply: (leaf_outer_inv_get shrincs_fxmss_st_loc _ h0 h1 hi).
     by rewrite /leaf_outer_private; fmap_solve.
-  - move=> sto; case: sto => [st|]; last by cbn [isSome assertD fail bind code_link]; apply: r_fail_bind_rhs.
+  - move=> sto; case: sto => [st|];
+      last by cbn [isSome assertD fail bind code_link]; apply: r_fail_bind_rhs.
     cbn [isSome assertD bind getSome code_link].
     ssprove_sync.
     + apply: leaf_outer_inv_get.
       by rewrite /leaf_outer_private; fmap_solve.
-    + move=> done; case: done; first by cbn [negb assertD fail bind code_link]; apply: r_fail_bind_rhs.
+    + move=> done; case: done;
+        first by cbn [negb assertD fail bind code_link]; apply: r_fail_bind_rhs.
       cbn [negb assertD bind code_link].
       ssprove_sync.
       * apply: leaf_outer_inv_put; by [].
       * refine (r_get_vs_get_remember_rhs
           (pre := leaf_outer_inv ⋊ rem_rhs shrincs_fxmss_st_loc (Some st)) _).
-        -- move=> [h0 h1] [hi _]; apply: (leaf_outer_inv_get shrincs_fxmss_log_loc _ h0 h1
-          hi).
+        -- move=> [h0 h1] [hi _];
+             apply: (leaf_outer_inv_get shrincs_fxmss_log_loc _ h0 h1 hi).
            by rewrite /leaf_outer_private; fmap_solve.
         -- move=> lg.
            eapply r_get_remember_lhs=> kt.
            refine (r_get_vs_get_remember_rhs _).
-           ++ move=> [h0 h1] [[[hi _] _] _]; apply: (leaf_outer_inv_get
-             shrincs_fxmss_sd_loc _ h0 h1 hi).
+           ++ move=> [h0 h1] [[[hi _] _] _];
+                apply: (leaf_outer_inv_get shrincs_fxmss_sd_loc _ h0 h1 hi).
               by rewrite /leaf_outer_private; fmap_solve.
            ++ move=> sd.
               refine (r_get_vs_get_remember_rhs _).
-              ** move=> [h0 h1] [[[[hi _] _] _] _]; apply: (leaf_outer_inv_get
-                shrincs_fxmss_rt_loc _ h0 h1 hi).
+              ** move=> [h0 h1] [[[[hi _] _] _] _];
+                   apply: (leaf_outer_inv_get shrincs_fxmss_rt_loc _ h0 h1 hi).
                  by rewrite /leaf_outer_private; fmap_solve.
               ** move=> rt.
                  eapply r_get_remember_rhs=> roots.
                  eapply rpre_weaken_rule with
-                   (pre := fun '(h0,h1) => leaf_outer_forge_pre st kt sd rt lg roots (h0,h1)); last first.
+                   (pre := fun '(h0,h1) =>
+                     leaf_outer_forge_pre st kt sd rt lg roots (h0,h1)); last first.
                  --- (* The remembered heap values establish the forge precondition. *)
                      move=> h0 h1 [[[[[[hi hs] hl] hk] hd] hr] hroots].
                      split; first exact hi.
@@ -80,9 +85,11 @@ Proof.
                          leaf_ctx_roots_loc = roots).
                      by repeat split.
                  --- case hm: (shrincs_fxmss_message_valid cm); last first.
-                     +++ cbn [bind code_link]; apply: r_ret=> h0 h1 /leaf_outer_forge_preE[hi _]; by split.
+                     +++ cbn [bind code_link];
+                           apply: r_ret=> h0 h1 /leaf_outer_forge_preE[hi _]; by split.
                      +++ case hs: (shrincs_sf_parse sg) => [[[[z r] i] fsig]|]; last first.
-                         *** cbn [bind code_link]; apply: r_ret=> h0 h1 /leaf_outer_forge_preE[hi _]; by split.
+                         *** cbn [bind code_link];
+                               apply: r_ret=> h0 h1 /leaf_outer_forge_preE[hi _]; by split.
                          *** rewrite !code_link_bind (code_link_scheme _ _ _ _
                                (shrincs_fxmss_lookup_valid shrincs_fxmss_sha256
                                  [interface] _)) !bind_assoc.
@@ -92,11 +99,13 @@ Proof.
                              ---- move=> md md'.
                                   apply rpre_hypothesis_rule=> u0 u1 [he hp]; subst md'.
                                   eapply rpre_weaken_rule with
-                                    (pre := fun '(h0,h1) => leaf_outer_forge_pre st kt sd rt lg roots (h0,h1)); last first.
+                                    (pre := fun '(h0,h1) =>
+                                      leaf_outer_forge_pre st kt sd rt lg roots (h0,h1)); last first.
                                   ++++ by move=> h0 h1 /= [-> ->].
                                   ++++ (* The parsed forgery agrees with the leaf-context check. *)
                                        cbn [bind code_link].
-                                       have ht := sf_outer_tail fresh st kt sd rt lg roots cm sg r (z,i) md fsig hm.
+                                       have ht := sf_outer_tail fresh st kt sd rt lg
+                                         roots cm sg r (z,i) md fsig hm.
                                        rewrite /sf_outer_left /sf_outer_right in ht.
                                        case: (shrincs_fxmss_verify shrincs_fxmss_sha256
                                          st.1.1.1 st.1.2 (z,i) fsig md &&
@@ -104,6 +113,8 @@ Proof.
                                          (getm rt ((z,i),shrincs_fxmss_bound_message cm)
                                            != Some r))) ht;
                                          last by cbn [code_link bind].
-                                       case: (leaf_ctx_case st roots (z,i) md fsig) => [[p x y|p xy node|p node|]|];
-                                         cbn [code_link bind]; rewrite ?sf_known_link_check ?bind_ret; by [].
+                                       case: (leaf_ctx_case st roots (z,i) md fsig)
+                                         => [[p x y|p xy node|p node|]|];
+                                         cbn [code_link bind];
+                                         rewrite ?sf_known_link_check ?bind_ret; by [].
 Qed.

@@ -74,7 +74,8 @@ Proof.
          ret (Th pp (known_message_filter_request arg).1 (known_message_filter_request
            arg).2)).
       { by rewrite sf_initial_evalE /shrincs_fxmss_hash_eval. }
-      rewrite !resolve_link resolve_known_message_filter_eval /known_message_filter_eval !code_link_bind.
+      rewrite !resolve_link resolve_known_message_filter_eval
+        /known_message_filter_eval !code_link_bind.
       cbn [code_link].
       rewrite hg resolve_link sf_ud_evalE !bind_ret.
       cbn [code_link].
@@ -116,7 +117,8 @@ Proof.
       have hv := sf_ud_check_valid gate emptym arg.
       rewrite (code_link_scheme _ _ _ _ hv).
       exact: sf_final_check.
-    + rewrite !resolve_link resolve_known_message_filter_eval /known_message_filter_eval !code_link_bind.
+    + rewrite !resolve_link resolve_known_message_filter_eval
+        /known_message_filter_eval !code_link_bind.
       cbn [code_link].
       rewrite sf_prepared_evalE resolve_link sf_ud_evalE !bind_ret.
       cbn [code_link].

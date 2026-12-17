@@ -24,7 +24,8 @@ From Shrincs.internal.ssprove.fxmss Require Import
   leaf.compress.reduction leaf.compress.pure leaf.compress.sampling
   leaf.compress.hop leaf.chain_tcr.reduction leaf.chain_tcr.sampling leaf.chain_tcr.hop.
 From Shrincs.internal.ssprove.lib.math Require Import merkle.
-From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor sf_known sf_seed sf_chain sf_input.
+From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor
+  sf_known sf_seed sf_chain sf_input.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 
 Import PackageNotation.

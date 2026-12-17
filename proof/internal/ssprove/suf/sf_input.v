@@ -19,10 +19,12 @@ From Shrincs.internal.ssprove.fxmss Require Import
   params shape games instance tree.nodes leaf.opening leaf.commitments
   leaf.known_message_game leaf.paths leaf.context leaf.outer_state leaf.known_message
   scheme tree.forgery tree.classify paired.reduction digest.filtered
-  leaf.fixed_batch leaf.prepare leaf.coupling_sampling leaf.prepared leaf.compress.reduction leaf.compress.pure leaf.compress.sampling
+  leaf.fixed_batch leaf.prepare leaf.coupling_sampling leaf.prepared
+  leaf.compress.reduction leaf.compress.pure leaf.compress.sampling
   leaf.compress.hop leaf.chain_tcr.reduction leaf.chain_tcr.sampling leaf.chain_tcr.hop.
 From Shrincs.internal.ssprove.lib.math Require Import merkle.
-From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor sf_known sf_seed sf_chain.
+From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor
+  sf_known sf_seed sf_chain.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 
 Import PackageNotation.

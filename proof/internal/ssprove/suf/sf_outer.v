@@ -14,7 +14,8 @@ From Shrincs Require Import spec games schemes.
 From Shrincs.internal.ssprove.fxmss Require Import
   params shape games instance tree.nodes leaf.opening leaf.commitments
   leaf.known_message_game leaf.paths leaf.context leaf.outer_state leaf.known_message
-  scheme tree.forgery tree.classify paired.reduction digest.filtered leaf.outer_forge leaf.outer_sign leaf.outer_hop.
+  scheme tree.forgery tree.classify paired.reduction digest.filtered
+  leaf.outer_forge leaf.outer_sign leaf.outer_hop.
 From Shrincs.internal.ssprove.lib.math Require Import merkle.
 From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor sf_known
   sf_outer_check sf_outer_forge.

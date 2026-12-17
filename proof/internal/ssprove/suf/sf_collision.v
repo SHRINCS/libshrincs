@@ -148,7 +148,8 @@ Proof.
 Qed.
 
 Lemma sf_digest_filter_sha256_bound Q fresh (A : adversary I_forge) :
-  Adv (sf_preassigned shrincs_fxmss_sha256 Q fresh false sf_all) (sf_preassigned shrincs_fxmss_sha256 Q fresh true sf_all) A <=
+  Adv (sf_preassigned shrincs_fxmss_sha256 Q fresh false sf_all)
+      (sf_preassigned shrincs_fxmss_sha256 Q fresh true sf_all) A <=
     (shrincs_fxmss_leaf_capacity Q)%:R * ((shrincs_fxmss_hash_budget Q + 1)%:R / ((2 ^
       256)%nat)%:R).
 Proof.

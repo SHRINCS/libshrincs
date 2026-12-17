@@ -12,7 +12,8 @@ From Shrincs.internal.ssprove.lib Require Import prelude games.canonical
   toolkit.relational_rules.
 From Shrincs Require Import spec games schemes.
 From Shrincs.internal.ssprove.fxmss Require Import params games instance
-  bridge.model bridge.adapter bound.canonical shape scheme leaf.known_message_game leaf.known_message.
+  bridge.model bridge.adapter bound.canonical shape scheme leaf.known_message_game
+  leaf.known_message.
 From Shrincs.internal.ssprove.shrincs Require Import prf.experiment router.split
   router.stateful router.stateful_sim router.stateful_bound guard.router_stateful.
 From Shrincs.internal.ssprove.suf Require Import games prf_games prf_lift sf_games sf_router

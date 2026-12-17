@@ -82,13 +82,13 @@ Proof.
       * move=> sd.
         cbn [code_link].
         case: st hsto hj => pp sp hsto hj.
-        have hready h0 h1 : (r_compress_inv ⋊ rem_rhs prepared_leaf_st_loc (Some (pp, sp)) ⋊
-          rem_rhs
-          prepared_leaf_entries_loc entries) (h0, h1) -> r_compress_block pp true
-            (r_compress_targets sp) (r_compress_record
-          0 emptym (shrincs_fxmss_schedule sp) entries) (h0, h1) /\
-          shrincs_fxmss_structure_legal sp.1 sp.2 /\ size entries = size (shrincs_fxmss_schedule
-          sp).
+        have hready h0 h1 :
+          (r_compress_inv ⋊ rem_rhs prepared_leaf_st_loc (Some (pp, sp)) ⋊
+            rem_rhs prepared_leaf_entries_loc entries) (h0, h1) ->
+          r_compress_block pp true (r_compress_targets sp)
+            (r_compress_record 0 emptym (shrincs_fxmss_schedule sp) entries) (h0, h1) /\
+          shrincs_fxmss_structure_legal sp.1 sp.2 /\
+          size entries = size (shrincs_fxmss_schedule sp).
         { move=> [[/r_compress_invE [hi [he hr]] hs] hc].
           have hs0 := hi prepared_leaf_st_loc (ltac:(rewrite /r_compress_private; fmap_solve)).
           have hc0 := hi prepared_leaf_entries_loc (ltac:(rewrite /r_compress_private;
@@ -121,16 +121,16 @@ Proof.
                 have [[_ [_ [_ [_ [_ ht]]]]] _] := hready h0 h1 hp.
                 exact: ht.
               } cbv beta iota.
-              eapply (r_fact (getm (r_compress_record 0 emptym (shrincs_fxmss_schedule sp) entries)
-                q.1 =
-                Some (shrincs_fxmss_pk_tweak (leaf_coord_at sp q.1), r_compress_encode (nth
-                  prepared_leaf_default
-                entries q.1).1.2))).
+              eapply (r_fact (getm (r_compress_record 0 emptym
+                (shrincs_fxmss_schedule sp) entries) q.1 =
+                Some (shrincs_fxmss_pk_tweak (leaf_coord_at sp q.1),
+                  r_compress_encode (nth prepared_leaf_default entries q.1).1.2))).
               { move=> h0 h1 hp.
                 have [_ [hlegal hlen]] := hready h0 h1 hp.
-                have hr := r_compress_record_lookup 0 emptym (shrincs_fxmss_schedule sp) entries q.1
-                  hlen hj.
-                have hq : q.1 < shrincs_fxmss_leaf_count sp.1 sp.2 by rewrite -(leaf_schedule_length sp hlegal).
+                have hr := r_compress_record_lookup 0 emptym
+                  (shrincs_fxmss_schedule sp) entries q.1 hlen hj.
+                have hq : q.1 < shrincs_fxmss_leaf_count sp.1 sp.2
+                  by rewrite -(leaf_schedule_length sp hlegal).
                 rewrite add0n (leaf_schedule_nth sp q.1 hlegal hq) in hr.
                 exact: hr.
               } move=> ht.

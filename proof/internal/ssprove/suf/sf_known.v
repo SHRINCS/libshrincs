@@ -87,9 +87,8 @@ Proof.
   by rewrite !bind_ret sf_known_checkE.
 Qed.
 
-Definition sf_ctx_forge_query (fresh : sf_freshness) (cm : shrincs_fxmss_message) (sg : shrincs_fxmss_bytes)
-  :
-    raw_code ('option leaf_opening_opening) :=
+Definition sf_ctx_forge_query (fresh : sf_freshness) (cm : shrincs_fxmss_message)
+    (sg : shrincs_fxmss_bytes) : raw_code ('option leaf_opening_opening) :=
   st ← getSome shrincs_fxmss_st_loc ;;
   done ← get shrincs_fxmss_done_loc ;;
   #assert ~~ done ;;

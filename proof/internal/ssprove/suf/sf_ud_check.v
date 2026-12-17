@@ -52,7 +52,8 @@ Proof. by rewrite /sf_known /resolve /= coerce_kleisliE. Qed.
 Lemma sf_initial_evalE gate q :
   resolve (sf_known gate)
     (known_message_eval, (leaf_opening_eval_input, bytes 16)) q =
-    (pp ← leaf_opening_seed shrincs_fxmss_sha256 ;; ret (shrincs_fxmss_hash_eval shrincs_fxmss_sha256 pp q.1 q.2)).
+    (pp ← leaf_opening_seed shrincs_fxmss_sha256 ;;
+     ret (shrincs_fxmss_hash_eval shrincs_fxmss_sha256 pp q.1 q.2)).
 Proof. by rewrite /sf_known /resolve /= coerce_kleisliE. Qed.
 
 Local Opaque Th dBytes known_message_coupling_inv prepared_leaf_coupling_inv

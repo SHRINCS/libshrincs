@@ -53,7 +53,8 @@ Qed.
 
 Lemma sf_grind_check_sim b q :
   ⊢ ⦃ fun '(h0, h1) => r_grind_inv (h0, h1) ⦄
-    sf_prepared_check sf_new_input (if b then 0 else 1) q ≈ code_link (sf_grind_check sf_new_input q)
+    sf_prepared_check sf_new_input (if b then 0 else 1) q ≈
+    code_link (sf_grind_check sf_new_input q)
       (fxmss_grind_strong_game (2 ^ 64) b)
   ⦃ fun '(x0, h0) '(x1, h1) => x0 = x1 /\ r_grind_inv (h0, h1) ⦄.
 Proof.
@@ -120,14 +121,12 @@ Proof.
              by exists c.
            }
            eapply (r_fact (known_message_find instance.shrincs_fxmss_sha256 sp pp
-             (leaf_coord_at sp
-             q.1)
+             (leaf_coord_at sp q.1)
              (leaf_committed_digest sd (leaf_coord_at sp q.1)) = Some c)).
            { move=> h0 h1 hp.
              have [_ [hlegal [_ hcs]]] := hready h0 h1 hp.
              have he := r_grind_counters_nth sp pp sd (shrincs_fxmss_schedule sp)
-               entries
-               q.1 hcs hj.
+               entries q.1 hcs hj.
              have hq : q.1 < shrincs_fxmss_leaf_count sp.1 sp.2
                by rewrite -(leaf_schedule_length sp hlegal).
              rewrite (leaf_schedule_nth sp q.1 hlegal hq) in he.
@@ -135,8 +134,8 @@ Proof.
            }
            move=> hfind.
            have he : (nth prepared_leaf_default entries q.1).2 =
-             known_message_find instance.shrincs_fxmss_sha256 sp pp (leaf_coord_at sp
-               q.1)
+             known_message_find instance.shrincs_fxmss_sha256 sp pp
+               (leaf_coord_at sp q.1)
                (leaf_committed_digest sd (leaf_coord_at sp q.1)) by rewrite hc hfind.
            have hcollision := sf_grind_collision sp pp (leaf_coord_at sp q.1)
              (leaf_committed_digest sd (leaf_coord_at sp q.1))
@@ -167,8 +166,7 @@ Proof.
               }
               cbv beta iota.
               eapply (r_fact
-                (getm (r_grind_record 0 emptym sp pp sd (shrincs_fxmss_schedule sp)) q.1
-                  =
+                (getm (r_grind_record 0 emptym sp pp sd (shrincs_fxmss_schedule sp)) q.1 =
                 Some (shrincs_fxmss_grind_tweak (leaf_coord_at sp q.1),
                   (leaf_committed_digest sd (leaf_coord_at sp q.1), c)))).
               { move=> h0 h1 hp.
@@ -183,8 +181,8 @@ Proof.
               move=> ht.
               rewrite ht.
               rewrite !r_grind_encoded_class andbT.
-         cbv beta iota.
-         rewrite hcollision.
+              cbv beta iota.
+              rewrite hcollision.
               apply r_ret => h0 h1 [[[hi _] _] _].
               by split.
            ++ apply r_ret => h0 h1 [[[hi _] _] _].

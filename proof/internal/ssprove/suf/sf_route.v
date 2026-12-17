@@ -16,7 +16,8 @@ From Shrincs.internal.ssprove.fxmss Require Import params games instance
   bridge.model bridge.adapter bound.canonical shape scheme.
 From Shrincs.internal.ssprove.shrincs Require Import prf.experiment router.split
   router.stateful router.stateful_sim router.stateful_bound guard.router_stateful.
-From Shrincs.internal.ssprove.suf Require Import games prf_games prf_lift sf_games sf_router sf_terminal.
+From Shrincs.internal.ssprove.suf Require Import games prf_games prf_lift sf_games
+  sf_router sf_terminal.
 From mathcomp Require Import word_ssrZ word reals distr realsum.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 

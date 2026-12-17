@@ -9,7 +9,8 @@
     success. This argument covers both a rejected outer candidate and
     a forwarded CHECK and works for any outer freshness test. *)
 
-From Shrincs.internal.ssprove.lib Require Import prelude games.stateful_rom toolkit.relational_rules
+From Shrincs.internal.ssprove.lib Require Import prelude games.stateful_rom
+  toolkit.relational_rules
   toolkit.batch_map toolkit.hop_tactics chain.core chain.target_loops chain.tcr_extra
   chain.pre_loops chain.pre_terminal.
 From Shrincs.internal.ssprove.suf.grind Require Import experiment instances.
@@ -18,7 +19,8 @@ From Shrincs.internal.ssprove.wots Require Import params scheme games hop.interm
 From Shrincs.internal.ssprove Require Import shape.
 From Shrincs Require Import spec games schemes.
 From Shrincs.internal.ssprove.fxmss Require Import
-  params shape games instance bridge.adapter bound.canonical leaf.endpoints tree.nodes leaf.opening leaf.commitments
+  params shape games instance bridge.adapter bound.canonical leaf.endpoints
+  tree.nodes leaf.opening leaf.commitments
   leaf.known_message_game leaf.paths leaf.context leaf.outer_state leaf.known_message
   scheme tree.forgery tree.classify paired.reduction digest.filtered
   leaf.fixed_batch leaf.batch leaf.uniform leaf.prepare leaf.coupling_sampling leaf.prepared
