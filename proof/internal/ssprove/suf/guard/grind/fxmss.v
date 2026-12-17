@@ -3,7 +3,7 @@
  * libshrincs - formally verified SHRINCS implementations.
  *)
 
-(** * Shrincs.internal.ssprove.suf.grind.guard.fxmss
+(** * Shrincs.internal.ssprove.suf.guard.grind.fxmss
 
     The FXMSS instances inherit the strong option protocol guards.
     Adding a full counter period leaves the checked input unchanged. *)
@@ -11,7 +11,8 @@
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.suf.grind Require Import
-  instances encoding guard.concrete guard.rom.
+  instances encoding.
+From Shrincs.internal.ssprove.suf.guard.grind Require Import concrete rom.
 
 Import PackageNotation stcrp_option stcrp_option_rom.
 #[local] Open Scope package_scope.

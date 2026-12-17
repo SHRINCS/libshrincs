@@ -3,7 +3,7 @@
  * libshrincs - formally verified SHRINCS implementations.
  *)
 
-(** * Shrincs.internal.ssprove.suf.grind.guard.rom
+(** * Shrincs.internal.ssprove.suf.guard.grind.rom
 
     HASH and every evaluating SCHECK abort on exhausted quota on both
     bits. An aliased encoding does no evaluation and spends no quota. *)

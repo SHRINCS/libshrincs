@@ -3,7 +3,7 @@
  * libshrincs - formally verified SHRINCS implementations.
  *)
 
-(** * Shrincs.internal.ssprove.suf.grind.guard.shadow
+(** * Shrincs.internal.ssprove.suf.guard.grind.shadow
 
     Both proof modes preserve the public zero-budget behavior. *)
 

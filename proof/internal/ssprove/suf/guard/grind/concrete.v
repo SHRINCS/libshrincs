@@ -3,7 +3,7 @@
  * libshrincs - formally verified SHRINCS implementations.
  *)
 
-(** * Shrincs.internal.ssprove.suf.grind.guard.concrete
+(** * Shrincs.internal.ssprove.suf.guard.grind.concrete
 
     Fixed calls test bit independence, reservation and phase checks.
     Re-encoding the stored input always returns false. *)
