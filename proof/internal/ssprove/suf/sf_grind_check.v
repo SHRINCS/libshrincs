@@ -29,9 +29,6 @@ From Shrincs.internal.ssprove.fxmss Require Import
 From Shrincs.internal.ssprove.lib.math Require Import merkle.
 From Shrincs.internal.ssprove.suf Require Import sf_games sf_history sf_anchor sf_known
   sf_input sf_prepared sf_inner sf_reductions sf_grind.
-From Shrincs.internal.ssprove.rom Require Import grind_encoding.
-From Stdlib Require Import BinInt ZArith.
-From mathcomp Require Import word_ssrZ word.
 From SSProve.Crypt Require Import jasmin_word jasmin_wsize.
 
 Import PackageNotation.
