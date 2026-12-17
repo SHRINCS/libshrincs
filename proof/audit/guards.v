@@ -5214,3 +5214,697 @@ Check (@Shrincs.internal.ssprove.rom.guard.grind_instances.fxmss_grind_rom_hash_
       (games.stcrp_option_rom.hash_input shrincs_thf, th_N shrincs_thf)) x n answer) = 0%R).
 
 End Grind_instance_pins.
+
+Module Suf_experiment_pins.
+Require Shrincs.internal.ssprove.suf.guard.experiment.
+From Shrincs.internal.ssprove.suf Require games.
+Import PackageNotation Shrincs.games.path_rom Shrincs.games.path_rom.logged
+  Shrincs.internal.ssprove.suf.games.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.forge_false :
+  forall S accept candidate h,
+  dfst (Pr_code (forge_body S accept false candidate) h) true = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.resolve_forge :
+  forall S accept q_s q_h bit candidate,
+  resolve (val (experiment S accept q_s q_h bit))
+    (mkopsig FORGE (ps_Msg S × ps_Sig S) 'bool) candidate =
+  forge_body S accept bit candidate).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.ideal_zero :
+  forall S accept q_s q_h LA c vc,
+  Pr' (canonical_forger S LA c vc ∘
+    experiment S accept q_s q_h false)%sep true = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.advantage_success :
+  forall S accept q_s q_h LA c vc,
+  AdvOf (experiment S accept q_s q_h) (canonical_forger S LA c vc) =
+  Pr' (canonical_forger S LA c vc ∘
+    experiment S accept q_s q_h true)%sep true).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.forge_ignore :
+  forall S accept candidate (T : choice_type) (c : raw_code T),
+  bind (forge_body S accept true candidate) (fun _ => c) =
+  bind (forge_body S accept false candidate) (fun _ => c)).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.terminal_no_key :
+  forall S accept bit candidate (T : choiceType)
+    (k : bool -> raw_code T) h,
+  get_heap h (ps_st_loc S) = None ->
+  Pr_code (bind (forge_body S accept bit candidate) k) h = distr.dnull).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.experiment_calls :
+  forall (S : path_rom_scheme) (q_s q_h : nat)
+    accept (o : opsig) (x : src o) n answer,
+  fhas (I_EUCMA S) o ->
+  AdvOf (Shrincs.games.path_rom.logged.experiment S accept q_s q_h)
+    (guard_calls o x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.suf_calls :
+  forall (S : path_rom_scheme) (q_s q_h : nat)
+    (o : opsig) (x : src o) n answer,
+  fhas (I_EUCMA S) o ->
+  AdvOf (Shrincs.games.path_rom.SUF_game S q_s q_h)
+    (guard_calls o x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.same_calls :
+  forall (S : path_rom_scheme) (q_s q_h : nat)
+    (o : opsig) (x : src o) n answer,
+  fhas (I_EUCMA S) o ->
+  AdvOf (Shrincs.internal.ssprove.suf.games.SAME_game S q_s q_h)
+    (guard_calls o x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.logged_calls :
+  forall (S : path_rom_scheme) (q_s q_h : nat)
+    (o : opsig) (x : src o) n answer,
+  fhas (I_EUCMA S) o ->
+  AdvOf (Shrincs.internal.ssprove.suf.games.EUCMA_logged_game S q_s q_h)
+    (guard_calls o x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.sign_budget_abort :
+  forall (S : path_rom_scheme) (q_s : nat) (q : ps_Msg S × 'bool) h st,
+  get_heap h (ps_st_loc S) = Some st ->
+  get_heap h ps_done_loc = false ->
+  (q_s <= get_heap h ps_scnt_loc)%nat ->
+  Pr_code (sign_with_log S q_s q) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.sign_domain_refusal :
+  forall (S : path_rom_scheme) (q_s : nat) (q : ps_Msg S × 'bool) h st,
+  get_heap h (ps_st_loc S) = Some st ->
+  get_heap h ps_done_loc = false ->
+  (get_heap h ps_scnt_loc < q_s)%nat ->
+  ~~ ps_message_valid S q.1 ->
+  Pr_code (sign_with_log S q_s q) h =
+    Pr_code (ret None)
+      (set_heap (set_heap h ps_scnt_loc (get_heap h ps_scnt_loc).+1)
+        (ps_log_loc S) (q.1 :: get_heap h (ps_log_loc S)))).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.forge_after_forge :
+  forall (S : path_rom_scheme) accept bit candidate h,
+  get_heap h ps_done_loc = true ->
+  Pr_code (forge_body S accept bit candidate) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.forge_filter :
+  forall S accept candidate h,
+  dfst (Pr_code (forge_body S accept true candidate) h) true =
+  if accept (get_heap h (ps_log_loc S)) (get_heap h (returned_loc S)) candidate
+  then dfst (Pr_code (check_body S (fun _ _ _ => true) candidate) h) true
+  else 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.suf_replay :
+  forall S candidate h,
+  candidate \in get_heap h (returned_loc S) ->
+  dfst (Pr_code (forge_body S (suf_fresh S) true candidate) h) true = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.same_replay :
+  forall S candidate h,
+  candidate \in get_heap h (returned_loc S) ->
+  dfst (Pr_code (forge_body S (same_fresh S) true candidate) h) true = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.experiment.same_unattempted :
+  forall S (candidate : ps_Msg S × ps_Sig S) h,
+  candidate.1 \notin get_heap h (ps_log_loc S) ->
+  dfst (Pr_code (forge_body S (same_fresh S) true candidate) h) true = 0%R).
+
+End Suf_experiment_pins.
+
+Module Suf_shrincs_pins.
+Require Shrincs.internal.ssprove.suf.guard.shrincs.
+Import PackageNotation.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.suf.guard.shrincs.shrincs_suf_calls :
+  forall (hedged : bool) (q_s q_h : nat) (o : opsig) (x : src o) n answer,
+  fhas (path_rom.I_EUCMA (shrincs_rom_scheme hedged)) o ->
+  AdvOf (Shrincs.schemes.shrincs_suf_game hedged q_s q_h)
+    (guard_calls o x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.shrincs.shrincs_same_calls :
+  forall (hedged : bool) (q_s q_h : nat) (o : opsig) (x : src o) n answer,
+  fhas (path_rom.I_EUCMA (shrincs_rom_scheme hedged)) o ->
+  AdvOf (Shrincs.internal.ssprove.suf.instances.shrincs_same_game hedged q_s q_h)
+    (guard_calls o x n answer) = 0%R).
+
+End Suf_shrincs_pins.
+
+Module Suf_hybrid_pins.
+Require Shrincs.internal.ssprove.suf.guard.hybrids.
+From Shrincs.internal.ssprove.fxmss Require Import games leaf.opening
+  leaf.known_message_game.
+From Shrincs.internal.ssprove.slh Require Import games fors.cover.
+From Shrincs.internal.ssprove.suf Require Import sf_games sf_known.
+From Shrincs.internal.ssprove.suf.sl Require Import recheck cases.
+Import PackageNotation.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.logged_keyed_forge_ignore :
+  forall accept hedged q_s q_h c answer,
+  AdvOf (Shrincs.internal.ssprove.suf.prf_games.shrincs_logged_keyed accept hedged q_s q_h)
+    (guard_calls (mkopsig path_rom.FORGE (shrincs_message × shrincs_signature)
+      'bool) c 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.logged_sampledkey_forge_ignore :
+  forall accept hedged q_s q_h c answer,
+  AdvOf (Shrincs.internal.ssprove.suf.prf_games.shrincs_logged_sampledkey accept hedged q_s q_h)
+    (guard_calls (mkopsig path_rom.FORGE (shrincs_message × shrincs_signature)
+      'bool) c 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.logged_post_prf_forge_ignore :
+  forall accept hedged q_s q_h route c answer,
+  AdvOf (Shrincs.internal.ssprove.suf.prf_games.shrincs_logged_post_prf accept hedged q_s q_h route)
+    (guard_calls (mkopsig path_rom.FORGE (shrincs_message × shrincs_signature)
+      'bool) c 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.sf_randomized_no_key :
+  forall P Q (fresh : bool -> sf_freshness) cm sg answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sf_games.sf_randomized P Q (fresh b))
+    (guard_calls shrincs_fxmss_forge_op (cm, sg) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.sf_reprogrammed_no_key :
+  forall P Q (fresh : bool -> sf_freshness) cm sg answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sf_games.sf_reprogrammed P Q (fresh b))
+    (guard_calls shrincs_fxmss_forge_op (cm, sg) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.sf_preassigned_no_key :
+  forall P Q (filter : bool) (keep : bool -> sf_filter)
+    (fresh : bool -> sf_freshness) cm sg answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sf_games.sf_preassigned P Q (fresh b) filter (keep b))
+    (guard_calls shrincs_fxmss_forge_op (cm, sg) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.sf_known_no_key :
+  forall (gate : bool -> sf_leaf_gate) q answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sf_known.sf_known (gate b))
+    (guard_calls (known_message_check, (leaf_opening_opening, 'bool))
+      q 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.sf_seed_game_no_key :
+  forall (gate : bool -> sf_leaf_gate) q answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sf_seed.sf_seed_game (gate b))
+    (guard_calls (known_message_check, (leaf_opening_opening, 'bool))
+      q 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.sf_prepared_no_key :
+  forall gate (stage : bool -> nat) q answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sf_prepared.sf_prepared gate (stage b))
+    (guard_calls (known_message_check, (leaf_opening_opening, 'bool))
+      q 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.slh_filtered_with_no_key :
+  forall (allow : bool -> slh_freshness) hedged q_s K c answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sl.filtered.slh_filtered_with (allow b) hedged q_s K)
+    (guard_calls slh_check_op c 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.slh_position_game_no_key :
+  forall (allow : bool -> slh_freshness) hedged q_s s V
+    c answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sl.ud.slh_position_game (allow b) hedged q_s s V)
+    (guard_calls slh_check_op c 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.slh_world_game_no_key :
+  forall (allow : bool -> slh_freshness) hedged q_s bit V
+    c answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sl.world.slh_world_game (allow b) hedged q_s bit V)
+    (guard_calls slh_check_op c 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.slh_key_game_no_key :
+  forall (allow : bool -> slh_freshness) hedged q_s K c answer,
+  AdvOf (fun b =>
+    Shrincs.internal.ssprove.suf.sl.world.slh_key_game (allow b) hedged q_s K)
+    (guard_calls slh_check_op c 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.hybrids.slh_strong_cover_no_key :
+  forall hedged q_s c answer,
+  AdvOf (fun b =>
+    if b then Shrincs.internal.ssprove.suf.sl.ladder.slh_strong_cover hedged q_s
+    else slh_cover_game slh_strong_acc hedged q_s (fun _ _ => false))
+    (guard_calls slh_check_op c 1 answer) = 0%R).
+
+End Suf_hybrid_pins.
+
+Module Strong_grind_pins.
+Require Shrincs.internal.ssprove.suf.guard.grind.concrete.
+Import PackageNotation Shrincs.games.stcrp_option.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_query_no_setup :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    (x : th_T T × Mb) (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p)
+    (guard_calls (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat)))
+      x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_query_over_budget :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    (x : th_T T × Mb) (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p)
+    (guard_calls (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat)))
+      x p.+1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_check_no_setup :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    (x : 'nat × (Mb × 'nat)) (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p)
+    (guard_calls (SCHECK, ('nat × (Mb × 'nat), 'bool)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_reveal_no_setup :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p)
+    (guard_calls (SGETPP, ('unit, th_PP T)) tt 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_eval_no_setup :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    (x : th_T T × th_M T) (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p)
+    (guard_calls (EVAL, (th_T T × th_M T, th_N T)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_query_phase_abort :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    b t m h,
+  get_heap h stcr_option_rev_loc = true ->
+  Pr_code (resolve
+    (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p b)
+    (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_query_budget_abort :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    b t m h,
+  get_heap h stcr_option_rev_loc = false ->
+  (p <= size (get_heap h (stcr_option_tws_loc T)))%N ->
+  Pr_code (resolve
+    (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p b)
+    (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_query_anchor_abort :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    b t m h,
+  anchor t \in get_heap h (stcr_option_tws_loc T) ->
+  Pr_code (resolve
+    (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p b)
+    (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_query_after_reveal_phase_abort :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    (t : th_T T) (m : Mb)
+    (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p)
+    (guard_then (SGETPP, ('unit, th_PP T)) tt
+      (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat)))
+      (t, m) erefl answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_check_seed_abort :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    b j m ctr h,
+  get_heap h stcr_option_rev_loc = true ->
+  get_heap h (stcr_option_pp_loc T) = None ->
+  Pr_code (resolve
+    (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_check_alias :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    b j t m0 i0 m ctr pp h,
+  get_heap h stcr_option_rev_loc = true ->
+  get_heap h (stcr_option_pp_loc T) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc T Mb)) j = Some (t, (m0, i0)) ->
+  enc t m ctr = enc t m0 i0 ->
+  Pr_code (resolve
+    (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h =
+  Pr_code (ret false) h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.concrete.stcrp_option_strong_check_collision :
+  forall (T : thf) (target_class : th_T T -> bool)
+  (Mb : choice_type) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap p : nat)
+    b j t m0 i0 m ctr pp h,
+  get_heap h stcr_option_rev_loc = true ->
+  get_heap h (stcr_option_pp_loc T) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc T Mb)) j = Some (t, (m0, i0)) ->
+  target_class (enc t m0 i0).1 && target_class (enc t m ctr).1 ->
+  enc t m ctr != enc t m0 i0 ->
+  th_eval T pp (enc t m0 i0).1 (enc t m0 i0).2 =
+    th_eval T pp (enc t m ctr).1 (enc t m ctr).2 ->
+  Pr_code (resolve
+    (Shrincs.games.stcrp_option_strong.STCRP_option_strong_game
+      T target_class Mb anchor enc prp cap p b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h =
+  Pr_code (ret b) h).
+
+End Strong_grind_pins.
+
+Module Strong_grind_rom_pins.
+Require Shrincs.internal.ssprove.suf.guard.grind.rom.
+Import PackageNotation Shrincs.games.smtcr Shrincs.games.stcrp_option
+  Shrincs.games.stcrp_option_rom.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_query_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q t m h,
+  ~~ C t ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_query_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q t m h,
+  get_heap h tcr_rev_loc = true ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_query_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q t m h,
+  get_heap h tcr_rev_loc = false ->
+  (p <= size (get_heap h (tcr_tws_loc T)))%nat ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_query_duplicate_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q t m h,
+  get_heap h tcr_rev_loc = false ->
+  anchor t \in get_heap h (tcr_tws_loc T) ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_hash_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q x h,
+  (q <= get_heap h count_loc)%nat ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (HASH, (hash_input T, th_N T)) x) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_check_phase_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q j m ctr h,
+  get_heap h tcr_rev_loc = false ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_check_seed_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q j m ctr h,
+  get_heap h tcr_rev_loc = true ->
+  get_heap h (tcr_pp_loc T) = None ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_check_budget_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q j pp t m m0 ctr i0 h,
+  get_heap h tcr_rev_loc = true ->
+  get_heap h (tcr_pp_loc T) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc T Mb)) j = Some (t, (m0, i0)) ->
+  C (enc t m0 i0).1 && C (enc t m ctr).1 && (enc t m ctr != enc t m0 i0) ->
+  (q <= get_heap h count_loc)%nat ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_eval_class_abort :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q t m h,
+  C t ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (EVAL, (th_T T × th_M T, th_N T)) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_query_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    q t m (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap 0 q)
+    (guard_calls (SQUERY, (th_T T × Mb, 'option (th_N T × 'nat)))
+      (t, m) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_hash_zero_budget :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    p x (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p 0)
+    (guard_calls (HASH, (hash_input T, th_N T)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_hash_bit_independent :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    p q n x (answer : bool),
+  AdvOf (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q)
+    (guard_calls (HASH, (hash_input T, th_N T)) x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_check_alias :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q j t m0 i0 m ctr pp h,
+  get_heap h tcr_rev_loc = true ->
+  get_heap h (tcr_pp_loc T) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc T Mb)) j = Some (t, (m0, i0)) ->
+  enc t m ctr = enc t m0 i0 ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h =
+  Pr_code (ret false) h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.rom.stcrp_option_strong_rom_check_cached_collision :
+  forall (T : thf) (C : th_T T -> bool) (Mb : choice_type)
+  (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat)
+    b p q j t m0 i0 m ctr pp h y,
+  get_heap h tcr_rev_loc = true ->
+  get_heap h (tcr_pp_loc T) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc T Mb)) j = Some (t, (m0, i0)) ->
+  C (enc t m0 i0).1 && C (enc t m ctr).1 && (enc t m ctr != enc t m0 i0) ->
+  (get_heap h count_loc < q)%nat ->
+  getm (get_heap h (map_loc T))
+    ((pp, (enc t m ctr).1), (enc t m ctr).2) = Some y ->
+  getm (get_heap h (map_loc T))
+    ((pp, (enc t m0 i0).1), (enc t m0 i0).2) = Some y ->
+  Pr_code (resolve (Shrincs.games.stcrp_option_strong_rom.STCRP_option_strong_rom
+      T C Mb anchor enc prp cap p q b)
+    (SCHECK, ('nat × (Mb × 'nat), 'bool)) (j, (m, ctr))) h =
+  Pr_code (ret b) (set_heap h count_loc (get_heap h count_loc).+1)).
+
+End Strong_grind_rom_pins.
+
+Module Strong_grind_instance_pins.
+Require Shrincs.internal.ssprove.suf.guard.grind.fxmss.
+Import PackageNotation Shrincs.games.stcrp_option Shrincs.games.stcrp_option_rom.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_query_no_setup :
+  forall (p : nat) x answer,
+  AdvOf (Shrincs.schemes.fxmss_grind_strong_game p)
+    (guard_calls (SQUERY, (th_T shrincs_thf × bytes 32,
+      'option (th_N shrincs_thf × 'nat))) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_query_over_budget :
+  forall (p : nat) x answer,
+  AdvOf (Shrincs.schemes.fxmss_grind_strong_game p)
+    (guard_calls (SQUERY, (th_T shrincs_thf × bytes 32,
+      'option (th_N shrincs_thf × 'nat))) x p.+1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_check_no_setup :
+  forall (p : nat) x answer,
+  AdvOf (Shrincs.schemes.fxmss_grind_strong_game p)
+    (guard_calls (SCHECK, ('nat × (bytes 32 × 'nat), 'bool)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_reveal_no_setup :
+  forall (p : nat) answer,
+  AdvOf (Shrincs.schemes.fxmss_grind_strong_game p)
+    (guard_calls (SGETPP, ('unit, th_PP shrincs_thf)) tt 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_eval_no_setup :
+  forall (p : nat) x answer,
+  AdvOf (Shrincs.schemes.fxmss_grind_strong_game p)
+    (guard_calls (EVAL, (th_T shrincs_thf × th_M shrincs_thf,
+      th_N shrincs_thf)) x 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_query_phase_abort :
+  forall (p : nat) b t m h,
+  get_heap h stcr_option_rev_loc = true ->
+  Pr_code (resolve (Shrincs.schemes.fxmss_grind_strong_game p b)
+    (SQUERY, (th_T shrincs_thf × bytes 32,
+      'option (th_N shrincs_thf × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_query_budget_abort :
+  forall (p : nat) b t m h,
+  get_heap h stcr_option_rev_loc = false ->
+  (p <= size (get_heap h (stcr_option_tws_loc shrincs_thf)))%nat ->
+  Pr_code (resolve (Shrincs.schemes.fxmss_grind_strong_game p b)
+    (SQUERY, (th_T shrincs_thf × bytes 32,
+      'option (th_N shrincs_thf × 'nat))) (t, m)) h = Pr_code fail h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_query_after_reveal_phase_abort :
+  forall (p : nat) t m answer,
+  AdvOf (Shrincs.schemes.fxmss_grind_strong_game p)
+    (guard_then (SGETPP, ('unit, th_PP shrincs_thf)) tt
+      (SQUERY, (th_T shrincs_thf × bytes 32,
+        'option (th_N shrincs_thf × 'nat))) (t, m) erefl answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_rom_hash_bit_independent :
+  forall (p : nat) q n x answer,
+  AdvOf (Shrincs.schemes.fxmss_grind_strong_rom_game p q)
+    (guard_calls (HASH, (hash_input shrincs_thf, th_N shrincs_thf))
+      x n answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_check_wrap :
+  forall (p : nat) b j t m i pp h,
+  get_heap h stcr_option_rev_loc = true ->
+  get_heap h (stcr_option_pp_loc shrincs_thf) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc shrincs_thf (bytes 32))) j =
+    Some (t, (m, i)) ->
+  Pr_code (resolve (Shrincs.schemes.fxmss_grind_strong_game p b)
+    (SCHECK, ('nat × (bytes 32 × 'nat), 'bool))
+    (j, (m, (i + wots_c_counter_max)%nat))) h = Pr_code (ret false) h).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.fxmss.fxmss_grind_strong_rom_check_wrap :
+  forall (p : nat) b q j t m i pp h,
+  get_heap h smtcr.tcr_rev_loc = true ->
+  get_heap h (smtcr.tcr_pp_loc shrincs_thf) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc shrincs_thf (bytes 32))) j =
+    Some (t, (m, i)) ->
+  Pr_code (resolve (Shrincs.schemes.fxmss_grind_strong_rom_game p q b)
+    (SCHECK, ('nat × (bytes 32 × 'nat), 'bool))
+    (j, (m, (i + wots_c_counter_max)%nat))) h = Pr_code (ret false) h).
+
+End Strong_grind_instance_pins.
+
+Module Strong_grind_shadow_pins.
+Require Shrincs.internal.ssprove.suf.guard.grind.shadow.
+From Shrincs.internal.ssprove.rom Require Import smtcr_shadow.
+Import PackageNotation Shrincs.games.stcrp_option_rom.
+#[local] Open Scope package_scope.
+#[local] Open Scope sep_scope.
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.shadow.shadow_grind_strong_query_zero_budget :
+  forall (T : thf) (Mb : choice_type)
+  (decode : smtcr_shadow.row_input T -> option (th_T T * smtcr_shadow.row_input T))
+  (C : th_T T -> bool) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat) (real : bool)
+    q (t : th_T T) (m : Mb) answer,
+  AdvOf (Shrincs.internal.ssprove.suf.grind.shadow.strong_shadow.shadow_game
+    T Mb decode C anchor enc prp cap 0 q real)
+    (guard_calls (stcrp_option.SQUERY, (th_T T × Mb, 'option (th_N T × 'nat)))
+      (t, m) 1 answer) = 0%R).
+
+Check (@Shrincs.internal.ssprove.suf.guard.grind.shadow.shadow_grind_strong_hash_zero_budget :
+  forall (T : thf) (Mb : choice_type)
+  (decode : smtcr_shadow.row_input T -> option (th_T T * smtcr_shadow.row_input T))
+  (C : th_T T -> bool) (anchor : th_T T -> th_T T)
+  (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
+  (prp : th_N T -> bool) (cap : nat) (real : bool)
+    p (x : hash_input T) answer,
+  AdvOf (Shrincs.internal.ssprove.suf.grind.shadow.strong_shadow.shadow_game
+    T Mb decode C anchor enc prp cap p 0 real)
+    (guard_calls (HASH, (hash_input T, th_N T)) x 1 answer) = 0%R).
+
+End Strong_grind_shadow_pins.
