@@ -17,7 +17,7 @@ From Shrincs.internal.ssprove.rom Require Import
   smtcr smtcr_shadow smtcr_table smtcr_state smtcr_erasure
   smtcr_shadow_bound smtcr_warm heap_erasure nominal_extra smud_security
   grind grind_shadow.
-From Shrincs.internal.ssprove.rom Require Import grind_security grind_encoding smtcr_instances.
+From Shrincs.internal.ssprove.rom Require Import grind_security grind_encoding smtcr_instances grind_erasure.
 From Shrincs.internal.ssprove.suf.grind Require Import
   experiment instances shadow warm erasure bound.
 From mathcomp Require Import reals distr realsum.
@@ -39,26 +39,31 @@ Context (decode_enc : forall t m i, C t -> C (enc t m i).1 ->
 Context (decode_outside : forall x, ~~ C x.1 -> decode x = None).
 Context (prp : th_N T -> bool) (cap p q : nat).
 
-Lemma erase_initial pp :
-  erase T (smtcr_shadow.overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp))) =
-  set_heap (set_heap empty_heap (tcr_pp_loc T) (Some pp)) (map_loc T) emptym.
+Lemma shadow_separate (L : Locations) :
+  fseparate L (grind_shadow.locations T Mb) ->
+  fseparate L (strong_shadow.locations T Mb).
 Proof.
-rewrite grind_security.initial_overlay !erase_put //.
-by rewrite /erase erase_heap_empty.
+move=> [hs]; constructor.
+apply: (fdisjointSr _ hs).
+apply/fsubsetP => k hk.
+rewrite /strong_shadow.locations domm_mkfmap !inE in hk.
+rewrite /grind_shadow.locations domm_mkfmap !inE.
+case: (k == (grind_shadow.owners_loc T Mb).1); first by rewrite orTb !orbT.
+exact: hk.
 Qed.
 
 Lemma original_initial b (L : Locations)
-    (sep : fseparate L (strong_shadow.locations T Mb))
+    (sep : fseparate L (grind_shadow.locations T Mb))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (I_STCRP_option_rom T Mb) c) pp :
   dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
-    (erase T (smtcr_shadow.overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp))))) =
+    (erase T Mb (smtcr_shadow.overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp))))) =
   dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
     (set_heap empty_heap (tcr_pp_loc T) (Some pp))).
 Proof.
-have hs : fsubmap (stcrp_option_rom.locations T Mb) (strong_shadow.locations T Mb).
-{ rewrite /stcrp_option_rom.locations /strong_shadow.locations; fmap_solve. }
+have hs : fsubmap (stcrp_option_rom.locations T Mb) (grind_shadow.locations T Mb).
+{ rewrite /stcrp_option_rom.locations /grind_shadow.locations; fmap_solve. }
 have hu := fsubmapUr_trans _ _ _ (fseparate_compat _ _ sep) hs.
-have hv := valid_injectLocations _ _ _ _ (fsubmapUl L (strong_shadow.locations T Mb)) vc.
+have hv := valid_injectLocations _ _ _ _ (fsubmapUl L (grind_shadow.locations T Mb)) vc.
 have vp := valid_package_inject_locations _ _ _ _ _ hu (pack_valid (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)).
 rewrite erase_initial.
 apply: (Pr_code_heap_observe _ _ _ (valid_code_link _ _ _ _ _ _ hv vp)).
@@ -68,7 +73,7 @@ rewrite /stcrp_option_rom.locations; fmap_solve.
 Qed.
 
 Lemma original_shadow_output b (L : Locations)
-    (sep : fseparate L (strong_shadow.locations T Mb))
+    (sep : fseparate L (grind_shadow.locations T Mb))
     (c : raw_code bool) (vc : ValidCode L (I_STCRP_option_rom T Mb) c) pp :
   dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
     (set_heap empty_heap (tcr_pp_loc T) (Some pp))) true =
@@ -76,7 +81,7 @@ Lemma original_shadow_output b (L : Locations)
     (smtcr_shadow.overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp)))) true.
 Proof.
 rewrite -(original_initial b L sep c vc pp) !output_true.
-exact: (erase_event T Mb C anchor enc decode prp cap p q b L sep c vc
+exact: (erasure.erase_event T Mb C anchor enc decode prp cap p q b L sep c vc
   (smtcr_shadow.overlay T (set_heap empty_heap (tcr_pp_loc T) (Some pp)))
   (fun b => b)).
 Qed.
@@ -89,14 +94,15 @@ Context (encPP : 'I_N -> th_PP T) (injPP : injective encPP).
 Context (unifPP : Pr_fst (th_dPP T) = dmargin encPP (uniform N).π2).
 
 Lemma grinding_code_bound (L : Locations)
-    (sep : fseparate L (strong_shadow.locations T Mb))
+    (sep : fseparate L (grind_shadow.locations T Mb))
     (c : raw_code bool) (vc : ValidCode L (I_STCRP_option_rom T Mb) c) :
   `|dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q true)) empty_heap) true -
     dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q false)) empty_heap) true|
   <= q%:R / N%:R.
 Proof.
-rewrite (warm_code T C Mb anchor enc lossPP prp cap p q true L sep c vc).
-rewrite (warm_code T C Mb anchor enc lossPP prp cap p q false L sep c vc).
+have hs := shadow_separate L sep.
+rewrite (warm_code T C Mb anchor enc lossPP prp cap p q true L hs c vc).
+rewrite (warm_code T C Mb anchor enc lossPP prp cap p q false L hs c vc).
 have he b :
     (\dlet_(pp <- Pr_fst (th_dPP T))
       dfst (Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b))
@@ -107,7 +113,7 @@ have he b :
 { apply: eq_dlet_at => pp.
   exact: original_shadow_output. }
 rewrite (he true) (he false).
-exact: (shadow_code_bound T Mb C anchor enc decode decode_enc decode_outside prp cap p q lossN lossPP L sep c vc N hN encN injN unifN
+exact: (shadow_code_bound T Mb C anchor enc decode decode_enc decode_outside prp cap p q lossN lossPP L hs c vc N hN encN injN unifN
   encPP injPP unifPP true).
 Qed.
 
@@ -115,7 +121,7 @@ Theorem stcrp_option_strong_rom_bound (A : nom_package) :
   ValidPackage (loc A) (I_STCRP_option_rom T Mb) A_export A ->
   AdvOf (STCRP_option_strong_rom T C Mb anchor enc prp cap p q) A <= q%:R / N%:R.
 Proof.
-apply: (adv_nom_ind_extra _ _ _ (I_STCRP_option_rom T Mb) (strong_shadow.locations T Mb)
+apply: (adv_nom_ind_extra _ _ _ (I_STCRP_option_rom T Mb) (grind_shadow.locations T Mb)
   (fun x => x <= q%:R / N%:R)).
 move=> A' LA vA _ _ _ sep.
 have hr : fhas A_export RUN by fmap_solve.

@@ -5,17 +5,17 @@
 
 (** * Shrincs.internal.ssprove.suf.grind.erasure
 
-    Erasing the hidden row, guessed seeds, collision bit and selected
-    input table recovers the public strong ROM game. This transport
-    holds on every run, including bad and aborted runs. *)
+    The original erasure removes the selected input table by location
+    identifier. It is independent of the type of the stored key. We
+    use the original set of private identifiers for nominal separation,
+    including the unused owner identifier, and reuse its HASH transport. *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude games.defer.
 From Shrincs.internal.ssprove.lib.toolkit Require Import probability.
 From Shrincs Require Import games.
 From Shrincs.internal.ssprove.rom Require Import
-  oracle smtcr smtcr_shadow smtcr_sticky grind grind_shadow grind_search
+  oracle smtcr smtcr_shadow grind_shadow grind_erasure
   heap_erasure completion completed_invariant.
-From Shrincs.internal.ssprove.rom Require Import grind_erasure.
 From Shrincs.internal.ssprove.suf.grind Require Import experiment shadow.
 From mathcomp Require Import reals distr realsum.
 
@@ -29,84 +29,20 @@ Context (T : thf) (Mb : choice_type)
   (enc : th_T T -> Mb -> nat -> th_T T * th_M T)
   (decode : row_input T -> option (th_T T * row_input T)).
 
-Definition ghost_ids := [:: (row_loc T).1; (seeds_loc T).1;
-  hit_loc.1; (targets_loc T (row_input T)).1].
-Definition erase := erase_heap ghost_ids.
-
-Lemma erase_get h (l : Location) : l.1 \notin ghost_ids ->
-  get_heap (erase h) l = get_heap h l.
-Proof. exact: erase_heap_get. Qed.
-
-Lemma erase_put h (l : Location) (v : l) : l.1 \notin ghost_ids ->
-  erase (set_heap h l v) = set_heap (erase h) l v.
-Proof. exact: erase_heap_put. Qed.
-
-Lemma erase_hidden h (l : Location) (v : l) : l.1 \in ghost_ids ->
-  erase (set_heap h l v) = erase h.
-Proof. exact: erase_heap_hidden. Qed.
-
 Lemma erase_original prp cap p q b o x h : fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
-  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) (erase h) =
-  dmargin (tw_pair erase) (completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) h).
+  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) (erase T Mb h) =
+  dmargin (tw_pair (erase T Mb)) (completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) h).
 Proof.
 move=> ho.
-apply: (erase_heap_frame ghost_ids (stcrp_option_rom.locations T Mb)).
+apply: (erase_heap_frame (ghost_ids T Mb) (stcrp_option_rom.locations T Mb)).
 - move=> l hl.
   fmap_invert hl; by [].
 - exact: valid_resolve _ _ _ _ _ _ (pack_valid (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) ho.
 Qed.
 
-Lemma erase_read h x :
-  completed_run (read_hash T x) (erase h) =
-  dmargin (tw_pair erase) (completed_run (read_hash T x) h).
-Proof.
-apply: (erase_heap_frame ghost_ids (stcrp_option_rom.locations T Mb)).
-- move=> l hl.
-  fmap_invert hl; by [].
-- exact: stcrp_option_rom.read_hash_valid.
-Qed.
-
-Lemma erase_seed h :
-  completed_run (get_pp T) (erase h) =
-  dmargin (tw_pair erase) (completed_run (get_pp T) h).
-Proof.
-apply: (erase_heap_frame ghost_ids (stcrp_option_rom.locations T Mb)).
-- move=> l hl.
-  fmap_invert hl; by [].
-- exact: stcrp_option_rom.get_pp_valid.
-Qed.
-
-Lemma erase_charge q h :
-  completed_run (rom_charge 4101 q) (erase h) =
-  dmargin (tw_pair erase) (completed_run (rom_charge 4101 q) h).
-Proof.
-apply: (erase_heap_frame ghost_ids [fmap count_loc]).
-- move=> l hl.
-  fmap_invert hl; by [].
-Qed.
-
-Lemma erase_search prp pp h t m cs : get_heap h (tcr_pp_loc T) = Some pp ->
-  completed_run (stcrp_option_rom.search T C Mb enc prp pp t m cs) (erase h) =
-  dmargin (tw_pair erase) (completed_run (search T Mb C enc prp true t m cs) h).
-Proof.
-move=> hp.
-eapply (search_transport T C Mb enc prp
-  (fun x => read_hash T ((pp, x.1), x.2)) (read_row T true)
-  (fun s => get_heap s (tcr_pp_loc T) = Some pp) erase t m _ _ cs h hp).
-Unshelve.
-- move=> i hc s hs out ho.
-  have [hm _] := protected_row_code T s true (enc t m i) s (protected_refl T s) out ho.
-  exact: hm pp hs.
-- move=> i s hc hs.
-  rewrite /read_row /get_pp.
-  cbn [bind completed_run].
-  rewrite hs.
-  exact: erase_read.
-Qed.
-
 Lemma erase_query prp cap p h t m :
-  completed_run (stcrp_option_rom.query_body T C Mb anchor enc prp cap p t m) (erase h) =
-  dmargin (tw_pair erase)
+  completed_run (stcrp_option_rom.query_body T C Mb anchor enc prp cap p t m) (erase T Mb h) =
+  dmargin (tw_pair (erase T Mb))
     (completed_run (query_body T Mb C anchor enc prp cap p true t m) h).
 Proof.
 rewrite /stcrp_option_rom.query_body /query_body.
@@ -130,7 +66,7 @@ apply: distr_ext => z.
 apply: eq_in_dlet => // -[[pp|] s'] hs z' /=; last by
   rewrite dmarginE dlet_unit_ext.
 have hp := grind_erasure.seed_result T _ pp s' hs.
-rewrite !completed_run_bind (erase_search prp pp s' t m (iota 0 cap) hp)
+rewrite !completed_run_bind (erase_search T Mb C enc prp pp s' t m (iota 0 cap) hp)
   dlet_dmargin_ext dmargin_dlet_ext.
 apply: eq_dlet_at => -[[[[y i]|]|] s''] /=;
   rewrite ?dmarginE ?dlet_unit_ext //.
@@ -140,8 +76,8 @@ by rewrite erase_hidden // erase_put.
 Qed.
 
 Lemma erase_check b q h j m ctr :
-  completed_run (stcrp_option_strong_rom.check_body T C Mb enc q b j m ctr) (erase h) =
-  dmargin (tw_pair erase) (completed_run (check_body T Mb decode C enc q b j m ctr) h).
+  completed_run (stcrp_option_strong_rom.check_body T C Mb enc q b j m ctr) (erase T Mb h) =
+  dmargin (tw_pair (erase T Mb)) (completed_run (check_body T Mb decode C enc q b j m ctr) h).
 Proof.
 rewrite /stcrp_option_strong_rom.check_body /check_body.
 cbn [completed_run].
@@ -165,7 +101,7 @@ apply: completed_transport_bind; first exact: erase_read.
 move=> y s'.
 rewrite /mark.
 cbn [bind completed_run].
-rewrite -(erase_hidden s' hit_loc
+rewrite -(erase_hidden T Mb s' hit_loc
   (get_heap s' hit_loc || collision T (row_input T) decode (get_heap s' (tcr_pp_loc T))
     (get_heap s' (targets_loc T (row_input T))) ((pp, (enc t0 m ctr).1), (enc t0 m ctr).2) y)%bool) //.
 apply: completed_transport_bind; first exact: erase_read.
@@ -173,35 +109,10 @@ move=> y0 s'' /=.
 by rewrite dmarginE dlet_unit_ext.
 Qed.
 
-Lemma erase_hash q h x :
-  completed_run (rom_charge 4101 q ;; read_hash T x) (erase h) =
-  dmargin (tw_pair erase) (completed_run (hash_body T (row_input T) decode q x) h).
-Proof.
-rewrite /hash_body.
-apply: completed_transport_bind; first exact: erase_charge.
-move=> u s.
-change (completed_run (read_hash T x) (erase s) =
-  dmargin (tw_pair erase) (completed_run
-    (y ← read_hash T x ;;
-      (if get_heap s tcr_rev_loc then mark T (row_input T) decode x y else ret tt) ;; ret y)
-    (set_heap s (seeds_loc T)
-      (if get_heap s tcr_rev_loc then get_heap s (seeds_loc T)
-       else x.1.1 :: get_heap s (seeds_loc T))))).
-rewrite -(erase_hidden s (seeds_loc T)
-  (if get_heap s tcr_rev_loc then get_heap s (seeds_loc T)
-   else x.1.1 :: get_heap s (seeds_loc T))) //.
-rewrite -{1}(bind_ret _ (read_hash T x)).
-apply: completed_transport_bind; first exact: erase_read.
-move=> y s'.
-case: (get_heap s tcr_rev_loc); last by rewrite /= dmarginE dlet_unit_ext.
-rewrite /mark /= dmarginE dlet_unit_ext /tw_pair /=.
-by rewrite erase_hidden.
-Qed.
-
 Lemma erase_oracle prp cap p q b (o : opsig) (x : src o) h :
   fhas (stcrp_option_rom.I_STCRP_option_rom T Mb) o ->
-  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) (erase h) =
-  dmargin (tw_pair erase)
+  completed_run (resolve (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b) o x) (erase T Mb h) =
+  dmargin (tw_pair (erase T Mb))
     (completed_run (resolve (shadow_game T Mb decode C anchor enc prp cap p q true b) o x) h).
 Proof.
 move=> ho.
@@ -226,20 +137,20 @@ fmap_invert ho.
   case: (get_heap h tcr_rev_loc); exact: hf.
 - rewrite /STCRP_option_strong_rom /shadow_game /resolve /= coerce_kleisliE.
   rewrite coerce_kleisliE.
-  exact: erase_hash.
+  exact: (grind_erasure.erase_hash T (row_input T) decode q h x).
 Qed.
 
 Lemma erase_adaptive prp cap p q b (L : Locations)
-    (sepL : fseparate L (strong_shadow.locations T Mb))
+    (sepL : fseparate L (grind_shadow.locations T Mb))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c) h :
-  completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) (erase h) =
-  dmargin (tw_pair erase)
+  completed_run (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) (erase T Mb h) =
+  dmargin (tw_pair (erase T Mb))
     (completed_run (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b)) h).
 Proof.
-have hn l : fhas L l -> l.1 \notin ghost_ids.
+have hn l : fhas L l -> l.1 \notin ghost_ids T Mb.
 { move=> hl.
   have hs := notin_has_separate _ _ _ hl sepL.
-  rewrite /strong_shadow.locations domm_mkfmap !inE /= !negb_or in hs.
+  rewrite /grind_shadow.locations domm_mkfmap !inE /= !negb_or in hs.
   rewrite /ghost_ids !inE /= !negb_or.
   do 6 (move/andP: hs => [_ hs]).
   exact: hs. }
@@ -251,10 +162,10 @@ eapply completed_transport_link with (L := L) (I := stcrp_option_rom.I_STCRP_opt
 Qed.
 
 Lemma erase_event prp cap p q b (L : Locations)
-    (sepL : fseparate L (strong_shadow.locations T Mb))
+    (sepL : fseparate L (grind_shadow.locations T Mb))
     {A : choiceType} (c : raw_code A) (vc : ValidCode L (stcrp_option_rom.I_STCRP_option_rom T Mb) c)
     h (E : pred A) :
-  \P_[Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) (erase h)]
+  \P_[Pr_code (code_link c (STCRP_option_strong_rom T C Mb anchor enc prp cap p q b)) (erase T Mb h)]
     [pred out | E out.1] =
   \P_[Pr_code (code_link c (shadow_game T Mb decode C anchor enc prp cap p q true b)) h]
     [pred out | E out.1].
