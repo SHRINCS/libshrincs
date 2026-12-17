@@ -5,12 +5,13 @@
 
 (** * Shrincs.internal.ssprove.suf.grind.guard.fxmss
 
-    The FXMSS instances inherit the strong option protocol guards. *)
+    The FXMSS instances inherit the strong option protocol guards.
+    Adding a full counter period leaves the checked input unchanged. *)
 
 From Shrincs.internal.ssprove.lib Require Import prelude guard.common.
 From Shrincs Require Import games schemes.
 From Shrincs.internal.ssprove.suf.grind Require Import
-  instances guard.concrete guard.rom.
+  instances encoding guard.concrete guard.rom.
 
 Import PackageNotation stcrp_option stcrp_option_rom.
 #[local] Open Scope package_scope.
@@ -74,5 +75,37 @@ Lemma fxmss_grind_strong_rom_hash_bit_independent q n x answer :
     (guard_calls (HASH, (hash_input shrincs_thf, th_N shrincs_thf))
       x n answer) = 0%R.
 Proof. exact: stcrp_option_strong_rom_hash_bit_independent. Qed.
+
+Lemma fxmss_grind_strong_check_wrap b j t m i pp h :
+  get_heap h stcr_option_rev_loc = true ->
+  get_heap h (stcr_option_pp_loc shrincs_thf) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc shrincs_thf (bytes 32))) j =
+    Some (t, (m, i)) ->
+  Pr_code (resolve (fxmss_grind_strong_game p b)
+    (SCHECK, ('nat × (bytes 32 × 'nat), 'bool))
+    (j, (m, (i + wots_c_counter_max)%nat))) h = Pr_code (ret false) h.
+Proof.
+move=> hr hp ht.
+exact: (stcrp_option_strong_check_alias shrincs_thf wots_c_grind_class
+  (bytes 32) grinding_anchor wots_c_grind_enc wots_c_grind_prp
+  wots_c_counter_max p b j t m i m _ pp h hr hp ht
+  (wots_c_grind_enc_wrap t m i)).
+Qed.
+
+Lemma fxmss_grind_strong_rom_check_wrap b q j t m i pp h :
+  get_heap h smtcr.tcr_rev_loc = true ->
+  get_heap h (smtcr.tcr_pp_loc shrincs_thf) = Some pp ->
+  getm (get_heap h (stcr_option_tgts_loc shrincs_thf (bytes 32))) j =
+    Some (t, (m, i)) ->
+  Pr_code (resolve (fxmss_grind_strong_rom_game p q b)
+    (SCHECK, ('nat × (bytes 32 × 'nat), 'bool))
+    (j, (m, (i + wots_c_counter_max)%nat))) h = Pr_code (ret false) h.
+Proof.
+move=> hr hp ht.
+exact: (stcrp_option_strong_rom_check_alias shrincs_thf wots_c_grind_class
+  (bytes 32) grinding_anchor wots_c_grind_enc wots_c_grind_prp
+  wots_c_counter_max b p q j t m i m _ pp h hr hp ht
+  (wots_c_grind_enc_wrap t m i)).
+Qed.
 
 End Guards.
